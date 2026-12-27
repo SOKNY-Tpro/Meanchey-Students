@@ -188,6 +188,11 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <select id="adminYearSwitcher" aria-label="Switch School Year" class="px-2.5 py-1 rounded-lg bg-white/15 text-white border border-white/25 text-xs font-ui focus:outline-none">
+              <option value="2026-2027" class="text-slate-900">2026-2027</option>
+              <option value="2027-2028" class="text-slate-900">2027-2028</option>
+              <option value="__NEW__" class="text-slate-900">+ Add Year...</option>
+            </select>
             <span id="syncStatusAdmin" class="px-2 py-1 rounded-full bg-white/15 text-[10px] font-semibold text-blue-100">Local Mode</span>
             <button id="btnAdminPrintMenu" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
               Save / Print Classes
@@ -271,9 +276,24 @@
                   <tbody class="divide-y divide-slate-100" id="gradeBreakdownBody"></tbody>
                 </table>
               </div>
-              <div class="bg-slate-50 rounded-lg p-3 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
-                <span>សិស្សស្រីមានបណ្ណក្រីក្រ (Female Equity): <strong id="kpiEquityFemale" class="text-amber-700">0</strong></span>
-                <span>ថ្នាក់មិនទាន់មានឈ្មោះគ្រូ: <strong id="kpiMissingTeacher" class="text-red-600">0</strong></span>
+              <div class="bg-slate-50 rounded-lg p-3 text-xs text-slate-600 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                <span>ក្រីក្រ ១: <strong id="kpiEq1" class="text-amber-700 font-ui">0</strong></span>
+                <span>ក្រីក្រ ២: <strong id="kpiEq2" class="text-amber-700 font-ui">0</strong></span>
+                <span>បណ្ណក្រីក្រ ស្រី: <strong id="kpiEquityFemale" class="text-amber-700 font-ui">0</strong></span>
+                <span>ថ្នាក់គ្មានឈ្មោះគ្រូ: <strong id="kpiMissingTeacher" class="text-red-600 font-ui">0</strong></span>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <p class="font-bold text-amber-900">SIS &amp; Duplicate Check</p>
+                  <p class="text-[11px] text-amber-800">
+                    Duplicates: <strong id="kpiDuplicates" class="font-ui">0</strong> •
+                    Missing Data: <strong id="kpiSisMissing" class="font-ui">0</strong> •
+                    1-Word Names: <strong id="kpiSingleWord" class="font-ui">0</strong>
+                  </p>
+                </div>
+                <button type="button" id="btnViewDuplicates" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-[11px]">
+                  Review
+                </button>
               </div>
             </div>
 
@@ -359,6 +379,7 @@
                 <option value="">បណ្ណក្រីក្រ៖ ទាំងអស់</option>
                 <option value="HAS">មានបណ្ណក្រីក្រ</option>
                 <option value="NONE">គ្មានបណ្ណ</option>
+                <option value="SIS_ISSUE">⚠ SIS Issues (Missing / 1-Word Name)</option>
               </select>
             </div>
             <p class="text-xs text-slate-500">Found: <strong id="globalSearchCount" class="text-[#1b365d]">0</strong> student(s)</p>
@@ -376,6 +397,7 @@
                     <th class="px-3 py-2.5 text-left">ឪពុក / ទូរសព្ទ</th>
                     <th class="px-3 py-2.5 text-left">ម្តាយ / ទូរសព្ទ</th>
                     <th class="px-3 py-2.5 text-center">បណ្ណក្រីក្រ</th>
+                    <th class="px-3 py-2.5 text-right">Move</th>
                   </tr>
                 </thead>
                 <tbody id="globalSearchBody" class="divide-y divide-slate-100"></tbody>
@@ -496,6 +518,10 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <span id="classStatusBadge" class="px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/25 text-emerald-100 border border-emerald-300/40 uppercase">Open</span>
+            <button id="btnTeacherSubmit" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">
+              បញ្ជូន (Submit)
+            </button>
             <button id="btnAddStudent" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-300">
               + បន្ថែមសិស្ស (Add)
             </button>
@@ -516,6 +542,9 @@
       </header>
 
       <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-4">
+        <div id="classLockedBanner" class="hidden bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-800 font-semibold">
+          🔒 ថ្នាក់នេះត្រូវបាន Admin ចាក់សោរ (Locked — Read Only). អ្នកអាចមើល បោះពុម្ព ឬទាញយកទិន្នន័យបាន ប៉ុន្តែមិនអាចកែប្រែបានទេ។
+        </div>
         <!-- Mini KPIs -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200">
@@ -830,6 +859,83 @@
     </div>
   </div>
 
+  <!-- Move / Transfer Student Modal -->
+  <div id="modalMoveStudent" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="navy-gradient text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm">ផ្ទេរសិស្សទៅថ្នាក់ផ្សេង (Move Student)</h3>
+        <button data-close-modal="modalMoveStudent" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="moveStudentForm" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="moveStId" />
+        <input type="hidden" id="moveFromClassId" />
+        <p class="text-slate-700">Student: <strong id="moveStName" class="text-[#1b365d]"></strong></p>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Select Target Class</label>
+          <select id="moveTargetClass" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"></select>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close-modal="modalMoveStudent" class="px-3 py-1.5 rounded-lg border border-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg navy-gradient text-white font-bold">Move Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Promote Class to Next Grade / Year Modal -->
+  <div id="modalPromoteClass" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="navy-gradient text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm">ឡើងថ្នាក់ឆ្នាំសិក្សាថ្មី (Promote Class)</h3>
+        <button data-close-modal="modalPromoteClass" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="promoteClassForm" class="p-5 space-y-3 text-xs">
+        <input type="hidden" id="promoSourceId" />
+        <p class="text-slate-600 bg-blue-50 border border-blue-200 rounded-lg p-2.5">
+          Clones <strong id="promoSourceName"></strong> and all its students into a new school year. The old year remains untouched!
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Target School Year</label>
+            <input id="promoTargetYear" type="text" required placeholder="2027-2028" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-ui" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">New Class Name</label>
+            <input id="promoNewName" type="text" required placeholder="8A" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">New Grade Group</label>
+            <select id="promoNewGrade" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="7-9">7-9</option>
+              <option value="10-12">10-12</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">New Teacher Code</label>
+            <input id="promoNewCode" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 font-ui uppercase" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalPromoteClass" class="px-3 py-1.5 rounded-lg border border-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-700 text-white font-bold hover:bg-indigo-800">Promote Class</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Duplicates & SIS Quality Modal -->
+  <div id="modalDuplicates" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="navy-gradient text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-sm">Duplicate &amp; SIS Readiness Report</h3>
+        <button data-close-modal="modalDuplicates" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="duplicatesModalBody" class="p-5 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div id="modalConfirm" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
@@ -1052,6 +1158,7 @@
         if (res.role === 'admin') {
           state.classes = res.classes || [];
           state.logs = res.logs || [];
+          state.availableYears = res.availableYears || [state.settings.schoolYear || '2026-2027'];
           session = { role: 'admin', classId: null, code };
           saveState();
           showView('viewAdmin');
@@ -1168,9 +1275,64 @@
       return st.equity && st.equity !== 'គ្មាន';
     }
 
+    function findDuplicates() {
+      const seen = new Map();
+      const dups = [];
+      state.classes.forEach(c => {
+        c.students.forEach(st => {
+          const n = String(st.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+          const d = String(st.dob || '').trim();
+          if (!n) return;
+          const key = `${n}|${d}`;
+          if (seen.has(key)) {
+            dups.push({ first: seen.get(key), second: { cls: c, st } });
+          } else {
+            seen.set(key, { cls: c, st });
+          }
+        });
+      });
+      return dups;
+    }
+
+    function hasSisIssue(st) {
+      const missing = REQUIRED_FIELDS.some(f => !String(st[f] || '').trim());
+      const nameClean = String(st.name || '').trim();
+      const singleWord = nameClean && !nameClean.includes(' ');
+      return missing || singleWord;
+    }
+
+    function nextYearStr(yr) {
+      const m = String(yr || '2026-2027').match(/(\d{4})-(\d{4})/);
+      return m ? `${Number(m[1]) + 1}-${Number(m[2]) + 1}` : '2027-2028';
+    }
+
+    function nextClassName(name) {
+      const m = String(name || '').match(/^(\d{1,2})(.*)$/);
+      if (!m) return name + '-NEW';
+      const g = Number(m[1]);
+      return g < 12 ? `${g + 1}${m[2]}` : `${g}${m[2]}`;
+    }
+
+    function statusBadgeHtml(status) {
+      const st = status || 'open';
+      if (st === 'locked') return '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px]">Locked</span>';
+      if (st === 'submitted') return '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px]">Submitted</span>';
+      return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Open</span>';
+    }
+
+    function populateYearSwitcher(years) {
+      const sel = document.getElementById('adminYearSwitcher');
+      if (!sel) return;
+      const cur = state.settings.schoolYear || '2026-2027';
+      const set = new Set([...(years || []), cur, '2026-2027', '2027-2028']);
+      const sorted = Array.from(set).sort().reverse();
+      sel.innerHTML = sorted.map(y => `<option value="${escapeHtml(y)}" class="text-slate-900" ${y === cur ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('') +
+        '<option value="__NEW__" class="text-slate-900">+ Add Year...</option>';
+    }
+
     function renderAdmin() {
       syncHeaderText();
-      let total = 0, male = 0, female = 0, eq = 0, eqF = 0, missingTeacher = 0;
+      let total = 0, male = 0, female = 0, eq = 0, eqF = 0, eq1 = 0, eq2 = 0, missingTeacher = 0, sisMissing = 0, singleWord = 0;
       const g79 = { m: 0, f: 0, t: 0, e: 0 };
       const g1012 = { m: 0, f: 0, t: 0, e: 0 };
 
@@ -1180,10 +1342,20 @@
         c.students.forEach(st => {
           total++; grp.t++;
           if (st.gender === 'ស្រី') { female++; grp.f++; } else if (st.gender === 'ប្រុស') { male++; grp.m++; }
-          if (isEquity(st)) { eq++; grp.e++; if (st.gender === 'ស្រី') eqF++; }
+          if (isEquity(st)) {
+            eq++; grp.e++;
+            if (st.gender === 'ស្រី') eqF++;
+            const ct = String(st.cardType || '');
+            if (ct.includes('១') || ct.includes('1')) eq1++;
+            else if (ct.includes('២') || ct.includes('2')) eq2++;
+          }
+          if (REQUIRED_FIELDS.some(f => !String(st[f] || '').trim())) sisMissing++;
+          const nm = String(st.name || '').trim();
+          if (nm && !nm.includes(' ')) singleWord++;
         });
       });
 
+      const dups = findDuplicates();
       const classCount = state.classes.length;
       document.getElementById('kpiTotal').textContent = total;
       document.getElementById('kpiMale').textContent = male;
@@ -1191,8 +1363,14 @@
       document.getElementById('kpiClasses').textContent = classCount;
       document.getElementById('kpiEquity').textContent = eq;
       document.getElementById('kpiAvg').textContent = classCount ? (total / classCount).toFixed(1) : '0.0';
+      document.getElementById('kpiEq1').textContent = eq1;
+      document.getElementById('kpiEq2').textContent = eq2;
       document.getElementById('kpiEquityFemale').textContent = eqF;
       document.getElementById('kpiMissingTeacher').textContent = missingTeacher;
+      document.getElementById('kpiDuplicates').textContent = dups.length;
+      document.getElementById('kpiSisMissing').textContent = sisMissing;
+      document.getElementById('kpiSingleWord').textContent = singleWord;
+      populateYearSwitcher(state.availableYears);
 
       document.getElementById('gradeBreakdownBody').innerHTML = `
         <tr>
@@ -1287,12 +1465,16 @@
       }
       grid.innerHTML = state.classes.map(c => `
         <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
-          <div class="flex items-start justify-between">
+          <div class="flex items-start justify-between gap-2">
             <div>
               <h3 class="text-lg font-bold text-[#1b365d]">ថ្នាក់ទី ${escapeHtml(c.name)}</h3>
               <p class="text-[11px] text-slate-500">កម្រិត ${escapeHtml(c.grade)} • ${c.students.length} សិស្ស</p>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>
+            <select data-class-status="${c.id}" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white">
+              <option value="open" ${(c.status || 'open') === 'open' ? 'selected' : ''}>🟢 Open</option>
+              <option value="submitted" ${c.status === 'submitted' ? 'selected' : ''}>🔵 Submitted</option>
+              <option value="locked" ${c.status === 'locked' ? 'selected' : ''}>🔒 Locked</option>
+            </select>
           </div>
           <div class="text-xs text-slate-600">
             គ្រូបន្ទុកថ្នាក់៖ <strong>${c.teacher ? escapeHtml(c.teacher) : '— (រង់ចាំគ្រូបញ្ចូល)'}</strong>
@@ -1302,12 +1484,16 @@
               <p class="text-[10px] text-amber-800 font-semibold">Teacher Access Code</p>
               <p class="text-sm font-bold font-ui text-slate-900 tracking-wider">${escapeHtml(c.code)}</p>
             </div>
-            <button data-copy-code="${escapeHtml(c.code)}" class="px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold">Copy</button>
+            <div class="flex gap-1">
+              <button data-share-class="${c.id}" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">Share</button>
+              <button data-copy-code="${escapeHtml(c.code)}" class="px-2 py-1 rounded bg-amber-400 hover:bg-amber-300 text-slate-900 text-[11px] font-bold">Copy</button>
+            </div>
           </div>
-          <div class="flex gap-2 mt-auto pt-1">
-            <button data-open-class="${c.id}" class="flex-1 py-1.5 rounded-lg navy-gradient text-white text-xs font-semibold">Open Class</button>
-            <button data-edit-class="${c.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs hover:bg-slate-50">Edit</button>
-            <button data-del-class="${c.id}" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs hover:bg-red-50">Del</button>
+          <div class="flex flex-wrap gap-1.5 mt-auto pt-1">
+            <button data-open-class="${c.id}" class="flex-1 py-1.5 rounded-lg navy-gradient text-white text-xs font-semibold">Open</button>
+            <button data-promote-class="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100">Promote</button>
+            <button data-edit-class="${c.id}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs hover:bg-slate-50">Edit</button>
+            <button data-del-class="${c.id}" class="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs hover:bg-red-50">Del</button>
           </div>
         </div>
       `).join('');
@@ -1319,9 +1505,32 @@
       const editBtn = e.target.closest('[data-edit-class]');
       const delBtn = e.target.closest('[data-del-class]');
       const copyBtn = e.target.closest('[data-copy-code]');
+      const shareBtn = e.target.closest('[data-share-class]');
+      const promoBtn = e.target.closest('[data-promote-class]');
 
       if (copyBtn) {
         copyText(copyBtn.dataset.copyCode, 'Copied code: ' + copyBtn.dataset.copyCode);
+        return;
+      }
+      if (shareBtn) {
+        const cls = state.classes.find(c => c.id === shareBtn.dataset.shareClass);
+        if (!cls) return;
+        const msg = `${state.settings.school} (${state.settings.year})\nសូមចូលបញ្ចូលឈ្មោះសិស្សថ្នាក់ទី ${cls.name}៖\n🔗 តំណភ្ជាប់៖ ${window.location.href}\n🔑 លេខកូដថ្នាក់៖ ${cls.code}\n(សូមបញ្ចូលឈ្មោះគ្រូជាអក្សរខ្មែរជាមុនសិន)`;
+        copyText(msg, `Copied Telegram/Messenger message for ${cls.name}!`);
+        return;
+      }
+      if (promoBtn) {
+        const cls = state.classes.find(c => c.id === promoBtn.dataset.promoteClass);
+        if (!cls) return;
+        const nextName = nextClassName(cls.name);
+        const nextGradeNum = Number((nextName.match(/\d+/) || [7])[0]);
+        document.getElementById('promoSourceId').value = cls.id;
+        document.getElementById('promoSourceName').textContent = `${cls.name} (${cls.students.length} students)`;
+        document.getElementById('promoTargetYear').value = nextYearStr(state.settings.schoolYear);
+        document.getElementById('promoNewName').value = nextName;
+        document.getElementById('promoNewGrade').value = nextGradeNum >= 10 ? '10-12' : '7-9';
+        document.getElementById('promoNewCode').value = generateCode(nextName);
+        openModal('modalPromoteClass');
         return;
       }
       if (openBtn) {
@@ -1348,6 +1557,101 @@
           toast(`Deleted class ${cls.name}`);
         });
       }
+    });
+
+    document.getElementById('viewAdmin').addEventListener('change', async e => {
+      const statusSel = e.target.closest('[data-class-status]');
+      if (!statusSel) return;
+      const cls = state.classes.find(c => c.id === statusSel.dataset.classStatus);
+      if (!cls) return;
+      cls.status = statusSel.value;
+      if (isCloud()) {
+        await cloudRpc('rpc_set_class_status', {
+          p_code: session.code, p_class_id: cls.id, p_status: cls.status, p_school_year: state.settings.schoolYear || '2026-2027'
+        });
+      }
+      addLog('Class Status', `${cls.name} → ${cls.status}`);
+      saveState();
+      toast(`Class ${cls.name} is now ${cls.status.toUpperCase()}`);
+    });
+
+    document.getElementById('adminYearSwitcher').addEventListener('change', async e => {
+      let targetYear = e.target.value;
+      if (targetYear === '__NEW__') {
+        targetYear = nextYearStr(state.settings.schoolYear);
+      }
+      state.settings.schoolYear = targetYear;
+      if (isCloud()) {
+        const res = await cloudRpc('rpc_login', { p_access_code: session.code, p_school_year: targetYear });
+        if (res && !res.error) {
+          state.classes = res.classes || [];
+          state.logs = res.logs || [];
+          state.availableYears = res.availableYears || [targetYear];
+        }
+      }
+      saveState();
+      renderAdmin();
+      toast(`Switched to school year ${targetYear}`);
+    });
+
+    document.getElementById('promoteClassForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const srcId = document.getElementById('promoSourceId').value;
+      const src = state.classes.find(c => c.id === srcId);
+      if (!src) return;
+      const targetYear = document.getElementById('promoTargetYear').value.trim();
+      const newName = document.getElementById('promoNewName').value.trim();
+      const newGrade = document.getElementById('promoNewGrade').value;
+      const newCode = document.getElementById('promoNewCode').value.trim();
+      const newId = uid('cls');
+
+      if (isCloud()) {
+        const res = await cloudRpc('rpc_admin_promote_class', {
+          p_admin_code: session.code,
+          p_source_class_id: srcId,
+          p_target_year: targetYear,
+          p_new_class_id: newId,
+          p_new_name: newName,
+          p_new_grade: newGrade,
+          p_new_code: newCode
+        });
+        if (res && res.error) return toast('Could not promote class: ' + res.error, 'error');
+        state.availableYears = Array.from(new Set([...(state.availableYears || []), targetYear]));
+      } else {
+        state.classes.push({
+          id: newId, name: newName, grade: newGrade, code: newCode, teacher: '', status: 'open',
+          students: src.students.map(st => Object.assign({}, st, { id: uid('st') }))
+        });
+        saveState();
+      }
+      closeModal('modalPromoteClass');
+      renderAdmin();
+      toast(`Promoted ${src.name} → ${newName} (${targetYear}) • Code: ${newCode}`);
+    });
+
+    document.getElementById('btnViewDuplicates').addEventListener('click', () => {
+      const dups = findDuplicates();
+      const sisList = [];
+      state.classes.forEach(c => c.students.forEach(st => { if (hasSisIssue(st)) sisList.push({ cls: c, st }); }));
+      const body = document.getElementById('duplicatesModalBody');
+      body.innerHTML = `
+        <div>
+          <h4 class="font-bold text-[#1b365d] mb-2">Duplicate Students (Same Name &amp; DOB): ${dups.length}</h4>
+          ${dups.length === 0 ? '<p class="text-emerald-700 bg-emerald-50 p-2.5 rounded-lg">No duplicates found.</p>' :
+            `<div class="space-y-1.5">${dups.map(d => `<div class="p-2 rounded-lg bg-red-50 border border-red-200">
+              <strong>${escapeHtml(d.second.st.name)}</strong> (${escapeHtml(d.second.st.dob || 'no DOB')}) — found in <strong>${escapeHtml(d.first.cls.name)}</strong> &amp; <strong>${escapeHtml(d.second.cls.name)}</strong>
+            </div>`).join('')}</div>`}
+        </div>
+        <div class="pt-2 border-t border-slate-100">
+          <h4 class="font-bold text-[#1b365d] mb-2">SIS Issues (Missing Required Data or 1-Word Name): ${sisList.length}</h4>
+          ${sisList.length === 0 ? '<p class="text-emerald-700 bg-emerald-50 p-2.5 rounded-lg">All students are ready for SIS export!</p>' :
+            `<div class="space-y-1 max-h-60 overflow-y-auto">${sisList.map(({ cls, st }) => `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 flex justify-between">
+              <span><strong>${escapeHtml(cls.name)}</strong> — ${escapeHtml(st.name || '(Blank Name)')}</span>
+              <span class="text-amber-800">${!String(st.name || '').trim().includes(' ') ? '1-Word Name' : 'Missing Fields'}</span>
+            </div>`).join('')}</div>`}
+        </div>
+      `;
+      openModal('modalDuplicates');
     });
 
     // ========== CREATE / EDIT CLASS MODAL ==========
@@ -1461,6 +1765,7 @@
         c.students.forEach(st => {
           if (eqFilter === 'HAS' && !isEquity(st)) return;
           if (eqFilter === 'NONE' && isEquity(st)) return;
+          if (eqFilter === 'SIS_ISSUE' && !hasSisIssue(st)) return;
           const hay = [c.name, st.name, st.gender, st.dob, st.village, st.commune, st.district, st.province, st.father, st.fatherPhone, st.mother, st.motherPhone, st.cardNo].join(' ').toLowerCase();
           if (!q || hay.includes(q)) results.push({ cls: c, st });
         });
@@ -1469,7 +1774,7 @@
       document.getElementById('globalSearchCount').textContent = results.length;
       const tbody = document.getElementById('globalSearchBody');
       if (results.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">រកមិនឃើញទិន្នន័យ (No matching students)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">រកមិនឃើញទិន្នន័យ (No matching students)</td></tr>`;
         return;
       }
       tbody.innerHTML = results.map(({ cls, st }) => `
@@ -1482,9 +1787,60 @@
           <td class="px-3 py-2">${escapeHtml(st.father || '—')}${st.fatherPhone ? '<br><span class="text-slate-500">' + escapeHtml(st.fatherPhone) + '</span>' : ''}</td>
           <td class="px-3 py-2">${escapeHtml(st.mother || '—')}${st.motherPhone ? '<br><span class="text-slate-500">' + escapeHtml(st.motherPhone) + '</span>' : ''}</td>
           <td class="px-3 py-2 text-center">${isEquity(st) ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">${escapeHtml(st.equity)}</span>` : '—'}</td>
+          <td class="px-3 py-2 text-right">
+            <button data-move-st="${st.id}" data-from-cls="${cls.id}" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold">Move</button>
+          </td>
         </tr>
       `).join('');
     }
+    function openMoveStudentModal(stId, fromClassId) {
+      const fromCls = state.classes.find(c => c.id === fromClassId);
+      if (!fromCls) return;
+      const st = fromCls.students.find(x => x.id === stId);
+      if (!st) return;
+      const targets = state.classes.filter(c => c.id !== fromClassId);
+      if (!targets.length) return toast('Create another class first to move students.', 'error');
+      document.getElementById('moveStId').value = st.id;
+      document.getElementById('moveFromClassId').value = fromClassId;
+      document.getElementById('moveStName').textContent = `${st.name} (from ${fromCls.name})`;
+      document.getElementById('moveTargetClass').innerHTML = targets.map(c => `<option value="${c.id}">ថ្នាក់ទី ${escapeHtml(c.name)} (${escapeHtml(c.grade)})</option>`).join('');
+      openModal('modalMoveStudent');
+    }
+
+    document.getElementById('globalSearchBody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-move-st][data-from-cls]');
+      if (btn) openMoveStudentModal(btn.dataset.moveSt, btn.dataset.fromCls);
+    });
+
+    document.getElementById('moveStudentForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const stId = document.getElementById('moveStId').value;
+      const fromId = document.getElementById('moveFromClassId').value;
+      const toId = document.getElementById('moveTargetClass').value;
+      const fromCls = state.classes.find(c => c.id === fromId);
+      const toCls = state.classes.find(c => c.id === toId);
+      if (!fromCls || !toCls) return;
+      const idx = fromCls.students.findIndex(x => x.id === stId);
+      if (idx === -1) return;
+      const st = fromCls.students[idx];
+
+      if (isCloud()) {
+        const res = await cloudRpc('rpc_admin_move_student', {
+          p_admin_code: session.code, p_student_id: stId, p_target_class_id: toId, p_school_year: state.settings.schoolYear || '2026-2027'
+        });
+        if (res && res.error) return toast('Move failed: ' + res.error, 'error');
+      }
+      fromCls.students.splice(idx, 1);
+      toCls.students.push(st);
+      addLog('Transfer Student', `${st.name}: ${fromCls.name} → ${toCls.name}`);
+      saveState();
+      closeModal('modalMoveStudent');
+      renderAdmin();
+      if (!document.getElementById('adminTab-search').classList.contains('hidden')) renderGlobalSearch();
+      if (!document.getElementById('viewClass').classList.contains('hidden')) renderClassView();
+      toast(`Moved ${st.name} to ${toCls.name}`);
+    });
+
     ['globalSearchInput', 'globalSearchGrade', 'globalSearchEquity'].forEach(id => {
       document.getElementById(id).addEventListener('input', renderGlobalSearch);
       document.getElementById(id).addEventListener('change', renderGlobalSearch);
@@ -1586,9 +1942,22 @@
       const cls = getActiveClass();
       if (!cls) return logout();
 
+      const isLockedForTeacher = session.role === 'teacher' && cls.status === 'locked';
       document.getElementById('btnBackToAdmin').classList.toggle('hidden', session.role !== 'admin');
       document.getElementById('classViewTitle').textContent = `ថ្នាក់ទី ${cls.name} (${cls.grade})`;
       document.getElementById('classViewTeacher').textContent = cls.teacher || 'មិនទាន់បញ្ចូល';
+      document.getElementById('classLockedBanner').classList.toggle('hidden', !isLockedForTeacher);
+      document.getElementById('btnAddStudent').classList.toggle('hidden', isLockedForTeacher);
+      document.getElementById('btnSheetAddRow').classList.toggle('hidden', isLockedForTeacher);
+      document.getElementById('btnEditTeacherName').classList.toggle('hidden', isLockedForTeacher);
+      document.getElementById('btnTeacherSubmit').classList.toggle('hidden', !(session.role === 'teacher' && (cls.status || 'open') === 'open'));
+      const sbEl = document.getElementById('classStatusBadge');
+      sbEl.textContent = (cls.status || 'open').toUpperCase();
+      sbEl.className = cls.status === 'locked'
+        ? 'px-2 py-1 rounded-full text-[10px] font-bold bg-red-500/35 text-red-100 border border-red-300/40 uppercase'
+        : (cls.status === 'submitted'
+          ? 'px-2 py-1 rounded-full text-[10px] font-bold bg-blue-500/35 text-blue-100 border border-blue-300/40 uppercase'
+          : 'px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/25 text-emerald-100 border border-emerald-300/40 uppercase');
 
       const total = cls.students.length;
       const male = cls.students.filter(s => s.gender === 'ប្រុស').length;
@@ -1627,8 +1996,11 @@
             ${isEquity(s) ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">${escapeHtml(s.equity)}</span>${s.cardNo ? `<div class="text-[10px] text-slate-500">${escapeHtml(s.cardNo)}</div>` : ''}` : '—'}
           </td>
           <td class="px-2 py-2.5 text-right whitespace-nowrap space-x-1">
-            <button data-edit-st="${s.id}" class="px-2 py-1 rounded border border-slate-300 hover:bg-slate-100">Edit</button>
-            <button data-del-st="${s.id}" class="px-2 py-1 rounded border border-red-200 text-red-600 hover:bg-red-50">Del</button>
+            ${session.role === 'admin' ? `<button data-move-st="${s.id}" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold">Move</button>` : ''}
+            ${isLockedForTeacher ? '<span class="text-[10px] text-slate-400">Locked</span>' : `
+              <button data-edit-st="${s.id}" class="px-2 py-1 rounded border border-slate-300 hover:bg-slate-100">Edit</button>
+              <button data-del-st="${s.id}" class="px-2 py-1 rounded border border-red-200 text-red-600 hover:bg-red-50">Del</button>
+            `}
           </td>
         </tr>
       `).join('');
@@ -1703,10 +2075,11 @@
         updateSheetMissingBadge(cls);
         return;
       }
+      const ro = session.role === 'teacher' && cls.status === 'locked' ? ' disabled' : '';
       const tdInput = (stId, field, val, placeholder = '') => {
         const isReq = REQUIRED_FIELDS.includes(field);
         const missingCls = isReq && !String(val || '').trim() ? ' cell-missing' : '';
-        return `<td><input type="text" class="sheet-input${missingCls}" data-st-id="${stId}" data-field="${field}" value="${escapeHtml(val || '')}" placeholder="${placeholder}" /></td>`;
+        return `<td><input type="text"${ro} class="sheet-input${missingCls}" data-st-id="${stId}" data-field="${field}" value="${escapeHtml(val || '')}" placeholder="${placeholder}" /></td>`;
       };
 
       tbody.innerHTML = rows.map((s, idx) => {
@@ -1941,11 +2314,30 @@
       renderClassView();
     });
 
+    document.getElementById('btnTeacherSubmit').addEventListener('click', () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      askConfirm('Submit Class ' + cls.name + '?', 'Mark this class as Submitted so the Admin knows your roster is ready?', async () => {
+        cls.status = 'submitted';
+        if (isCloud()) {
+          await cloudRpc('rpc_set_class_status', {
+            p_code: session.code, p_class_id: cls.id, p_status: 'submitted', p_school_year: state.settings.schoolYear || '2026-2027'
+          });
+        }
+        addLog('Class Submitted', `Class ${cls.name} marked submitted`);
+        saveState();
+        renderClassView();
+        toast('Class submitted to Admin!');
+      });
+    });
+
     document.getElementById('classRosterBody').addEventListener('click', e => {
       const editBtn = e.target.closest('[data-edit-st]');
       const delBtn = e.target.closest('[data-del-st]');
+      const moveBtn = e.target.closest('[data-move-st]');
       const cls = getActiveClass();
       if (!cls) return;
+      if (moveBtn) { openMoveStudentModal(moveBtn.dataset.moveSt, cls.id); return; }
       if (editBtn) openStudentModal(editBtn.dataset.editSt);
       if (delBtn) {
         const st = cls.students.find(x => x.id === delBtn.dataset.delSt);
