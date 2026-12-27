@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>វិទ្យាល័យ ហ៊ុន សែន មានជ័យ - ប្រព័ន្ធគ្រប់គ្រងសិស្ស</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@400;500;600;700&family=Moul&display=swap');
+    body {
+      font-family: 'Battambang', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-moul { font-family: 'Moul', 'Battambang', serif; }
+    .font-ui { font-family: 'Inter', 'Battambang', sans-serif; }
+    .navy-gradient {
+      background: linear-gradient(135deg, #1b365d 0%, #244b7a 60%, #1e3a5f 100%);
+    }
+    /* Official Print Layout matching Sample.xlsx */
+    #printArea { display: none; }
+    @media print {
+      html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+      #appRoot, #toastContainer, .modal-backdrop { display: none !important; }
+      #printArea { display: block !important; width: 100% !important; padding: 0 !important; }
+      @page { size: A4 landscape; margin: 0.5cm; }
+      .print-table {
+        width: 100% !important;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 8.5px;
+        word-wrap: break-word;
+      }
+      .print-table thead { display: table-header-group; }
+      .print-table tr { break-inside: avoid; page-break-inside: avoid; }
+      .print-table th, .print-table td {
+        border: 1px solid #1e293b;
+        padding: 2px 3px;
+        text-align: center;
+        vertical-align: middle;
+        line-height: 1.25;
+      }
+      .print-table th {
+        background: #1b365d !important;
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-table td.left { text-align: left; }
+      .print-footer { break-inside: avoid; page-break-inside: avoid; }
+      .print-page-break { page-break-after: always; break-after: page; }
+      .print-page-break:last-child { page-break-after: auto; break-after: auto; }
+    }
+    .sheet-input {
+      width: 100%;
+      min-width: 72px;
+      padding: 5px 6px;
+      font-size: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      outline: none;
+    }
+    .sheet-input:focus {
+      background: #eff6ff;
+      border-color: #1b365d;
+    }
+    .sheet-table td {
+      border: 1px solid #cbd5e1;
+      padding: 0;
+    }
+    .sheet-table th {
+      border: 1px solid #334155;
+    }
+    .sheet-input.cell-missing {
+      background: #fef2f2 !important;
+      border-color: #ef4444 !important;
+      color: #b91c1c;
+    }
+    .sheet-input.cell-missing:focus {
+      background: #fee2e2 !important;
+      border-color: #dc2626 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div id="appRoot" class="flex-1 flex flex-col">
+    <!-- ========== 1. LOGIN PORTAL ========== -->
+    <div id="viewLogin" class="flex-1 flex items-center justify-center p-4 navy-gradient">
+      <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+        <div class="navy-gradient text-white px-6 py-7 text-center relative">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-white/15 border-2 border-amber-300 flex items-center justify-center">
+            <svg class="w-9 h-9 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+            </svg>
+          </div>
+          <p class="text-xs text-blue-100 mb-1" id="loginDept">មន្ទីរអប់រំ យុវជន និងកីឡាខេត្តកំពង់ចាម</p>
+          <h1 class="font-moul text-lg md:text-xl leading-relaxed tracking-wide text-amber-200" id="loginSchool">វិទ្យាល័យ ហ៊ុន សែន មានជ័យ</h1>
+          <p class="text-xs text-blue-100 mt-2" id="loginYear">ឆ្នាំសិក្សា ២០២៦-២០២៧</p>
+        </div>
+        <div class="p-6 md:p-7 space-y-5">
+          <div class="text-center">
+            <h2 class="text-base font-bold text-slate-800">បញ្ចូលលេខកូដដើម្បីចូលប្រើប្រាស់</h2>
+            <p class="text-xs text-slate-500 mt-1">Enter your Admin code or Teacher class code</p>
+          </div>
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label for="accessCodeInput" class="block text-xs font-semibold text-slate-600 mb-1.5">លេខកូដចូល (Access Code)</label>
+              <div class="relative">
+                <input
+                  id="accessCodeInput"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Enter access code..."
+                  class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1b365d] focus:border-[#1b365d] text-base tracking-wider"
+                />
+                <button type="button" id="toggleCodeBtn" aria-label="Show code" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                </button>
+              </div>
+              <p id="loginError" class="hidden text-xs text-red-600 mt-1.5 font-medium"></p>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl navy-gradient text-white font-bold text-sm shadow-md hover:opacity-95 transition">
+              ចូលប្រើប្រាស់ (Sign In)
+            </button>
+          </form>
+          <div class="pt-3 border-t border-slate-100 text-center text-[11px] text-slate-400 space-y-1">
+            <p>Each teacher code opens <strong>only the class</strong> you are responsible for.</p>
+            <p><span id="syncStatusLogin" class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">Local Mode</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 2. TEACHER KHMER NAME GATE ========== -->
+    <div id="viewTeacherGate" class="hidden flex-1 flex items-center justify-center p-4 navy-gradient">
+      <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+        <div class="navy-gradient text-white px-6 py-5 text-center">
+          <p class="text-xs text-amber-200 font-semibold uppercase tracking-wider">Teacher Verification</p>
+          <h2 class="text-xl font-bold mt-1" id="gateClassTitle">ថ្នាក់ទី —</h2>
+        </div>
+        <form id="teacherGateForm" class="p-6 space-y-4">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+            សូមបញ្ចូលឈ្មោះគ្រូបន្ទុកថ្នាក់ជាអក្សរខ្មែរជាមុនសិន មុនពេលបញ្ចូលព័ត៌មានសិស្ស។
+            <span class="block text-[11px] text-amber-700 mt-0.5">Please enter your full name in Khmer script to continue.</span>
+          </div>
+          <div>
+            <label for="teacherKhmerInput" class="block text-xs font-semibold text-slate-700 mb-1.5">ឈ្មោះគ្រូបន្ទុកថ្នាក់ (ជាអក្សរខ្មែរ)</label>
+            <input
+              id="teacherKhmerInput"
+              type="text"
+              placeholder="ឧ. សុខ ចាន់ដា"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1b365d] text-base"
+            />
+            <p id="teacherGateError" class="hidden text-xs text-red-600 mt-1.5 font-medium"></p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="gateLogoutBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50">
+              ចាកចេញ
+            </button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl navy-gradient text-white text-sm font-bold hover:opacity-95">
+              រក្សាទុក និងចូលថ្នាក់ (Continue)
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========== 3. ADMIN MASTER BOARD ========== -->
+    <div id="viewAdmin" class="hidden flex-1 flex flex-col">
+      <!-- Top Bar -->
+      <header class="navy-gradient text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-lg bg-white/15 border border-amber-300/60 flex items-center justify-center shrink-0">
+              <span class="text-amber-200 font-bold text-sm">HS</span>
+            </div>
+            <div class="min-w-0">
+              <h1 class="font-moul text-sm md:text-base text-amber-200 truncate" id="adminHeaderSchool">វិទ្យាល័យ ហ៊ុន សែន មានជ័យ</h1>
+              <p class="text-[11px] text-blue-100">School Master Board • <span id="adminHeaderYear">ឆ្នាំសិក្សា ២០២៦-២០២៧</span></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="syncStatusAdmin" class="px-2 py-1 rounded-full bg-white/15 text-[10px] font-semibold text-blue-100">Local Mode</span>
+            <button id="btnAdminPrintMenu" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+              Save / Print Classes
+            </button>
+            <button id="btnAdminNewClassTop" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold text-xs hover:bg-amber-300 transition">
+              + បង្កើតថ្នាក់ (New Class)
+            </button>
+            <button id="btnAdminLogout" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition">
+              ចាកចេញ (Logout)
+            </button>
+          </div>
+        </div>
+        <!-- Admin Tabs -->
+        <nav class="bg-black/15 border-t border-white/10">
+          <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
+            <button data-admin-tab="dashboard" class="admin-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-amber-300 text-white whitespace-nowrap">
+              ផ្ទាំងរួម (Dashboard)
+            </button>
+            <button data-admin-tab="classes" class="admin-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-blue-100 hover:text-white whitespace-nowrap">
+              គ្រប់គ្រងថ្នាក់ &amp; កូដ (Classes &amp; Codes)
+            </button>
+            <button data-admin-tab="search" class="admin-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-blue-100 hover:text-white whitespace-nowrap">
+              ស្វែងរកសិស្ស (Search)
+            </button>
+            <button data-admin-tab="logs" class="admin-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-blue-100 hover:text-white whitespace-nowrap">
+              ប្រវត្តិ (Activity Log)
+            </button>
+            <button data-admin-tab="settings" class="admin-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-blue-100 hover:text-white whitespace-nowrap">
+              ការកំណត់ (Settings)
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+        <!-- TAB: DASHBOARD -->
+        <section id="adminTab-dashboard" class="space-y-5">
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+              <p class="text-[11px] font-semibold text-slate-500">សរុបសិស្ស (Total)</p>
+              <p id="kpiTotal" class="text-2xl font-bold text-[#1b365d] mt-1 font-ui">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+              <p class="text-[11px] font-semibold text-slate-500">ប្រុស (Male)</p>
+              <p id="kpiMale" class="text-2xl font-bold text-blue-700 mt-1 font-ui">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+              <p class="text-[11px] font-semibold text-slate-500">ស្រី (Female)</p>
+              <p id="kpiFemale" class="text-2xl font-bold text-purple-700 mt-1 font-ui">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+              <p class="text-[11px] font-semibold text-slate-500">ចំនួនថ្នាក់ (Classes)</p>
+              <p id="kpiClasses" class="text-2xl font-bold text-teal-700 mt-1 font-ui">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+              <p class="text-[11px] font-semibold text-slate-500">បណ្ណក្រីក្រ (Equity)</p>
+              <p id="kpiEquity" class="text-2xl font-bold text-amber-600 mt-1 font-ui">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+              <p class="text-[11px] font-semibold text-slate-500">មធ្យម/ថ្នាក់ (Avg)</p>
+              <p id="kpiAvg" class="text-2xl font-bold text-slate-700 mt-1 font-ui">0.0</p>
+            </div>
+          </div>
+
+          <!-- Grade Breakdown + Bar Chart -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+              <h3 class="text-sm font-bold text-[#1b365d]">បែងចែកកម្រិតថ្នាក់ (Grade 7–9 vs. 10–12)</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-700">
+                      <th class="p-2 text-left rounded-tl-lg">កម្រិត</th>
+                      <th class="p-2 text-center">ប្រុស</th>
+                      <th class="p-2 text-center">ស្រី</th>
+                      <th class="p-2 text-center">សរុប</th>
+                      <th class="p-2 text-center rounded-tr-lg">បណ្ណក្រីក្រ</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100" id="gradeBreakdownBody"></tbody>
+                </table>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
+                <span>សិស្សស្រីមានបណ្ណក្រីក្រ (Female Equity): <strong id="kpiEquityFemale" class="text-amber-700">0</strong></span>
+                <span>ថ្នាក់មិនទាន់មានឈ្មោះគ្រូ: <strong id="kpiMissingTeacher" class="text-red-600">0</strong></span>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-bold text-[#1b365d]">ចំនួនសិស្សតាមថ្នាក់ (Students per Class)</h3>
+                <button id="btnExportSchoolCsv" class="text-xs px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium">
+                  ទាញយក CSV (All)
+                </button>
+              </div>
+              <div class="relative h-64 w-full">
+                <canvas id="classBarChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State Banner when 0 classes -->
+          <div id="emptyClassesBanner" class="bg-white rounded-xl p-6 shadow-sm border border-dashed border-slate-300 text-center space-y-3">
+            <h3 class="text-base font-bold text-slate-800">មិនទាន់មានថ្នាក់រៀននៅឡើយទេ (No classes created yet)</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Create classes and set a unique teacher access code for each class, or load sample demo classes to test everything right away.</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button id="btnEmptyCreateClass" class="px-4 py-2 rounded-xl navy-gradient text-white text-xs font-bold hover:opacity-95">
+                + បង្កើតថ្នាក់ដំបូង (Create First Class)
+              </button>
+              <button id="btnLoadDemo" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">
+                Load Demo Classes (7A, 10A)
+              </button>
+            </div>
+          </div>
+
+          <!-- Class Summary Table -->
+          <div id="classSummaryCard" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[#1b365d]">តារាងសរុបតាមថ្នាក់ (Class Overview)</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th class="px-3 py-2.5 text-left">ថ្នាក់</th>
+                    <th class="px-3 py-2.5 text-center">កម្រិត</th>
+                    <th class="px-3 py-2.5 text-left">គ្រូបន្ទុកថ្នាក់</th>
+                    <th class="px-3 py-2.5 text-center">សរុប</th>
+                    <th class="px-3 py-2.5 text-center">ប្រុស</th>
+                    <th class="px-3 py-2.5 text-center">ស្រី</th>
+                    <th class="px-3 py-2.5 text-center">បណ្ណក្រីក្រ</th>
+                    <th class="px-3 py-2.5 text-center">កូដគ្រូ</th>
+                    <th class="px-3 py-2.5 text-right">សកម្មភាព</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardClassTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: CLASSES & CODES -->
+        <section id="adminTab-classes" class="hidden space-y-4">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-[#1b365d]">គ្រប់គ្រងថ្នាក់ និងលេខកូដគ្រូ (Classes &amp; Teacher Codes)</h2>
+              <p class="text-xs text-slate-500">Each unique code lets a teacher open <strong>only their assigned class</strong>.</p>
+            </div>
+            <button id="btnClassesTabAdd" class="px-4 py-2 rounded-xl navy-gradient text-white text-xs font-bold hover:opacity-95">
+              + បង្កើតថ្នាក់ថ្មី (Create Class)
+            </button>
+          </div>
+          <div id="classesCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- TAB: GLOBAL STUDENT SEARCH -->
+        <section id="adminTab-search" class="hidden space-y-4">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <h2 class="text-sm font-bold text-[#1b365d]">ស្វែងរកសិស្សគ្រប់ថ្នាក់ (Global Student Search)</h2>
+            <div class="flex flex-wrap gap-2">
+              <input id="globalSearchInput" type="text" placeholder="វាយឈ្មោះសិស្ស ឈ្មោះឪពុក/ម្តាយ លេខទូរសព្ទ ភូមិ ឬលេខបណ្ណ..." class="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1b365d]" />
+              <select id="globalSearchGrade" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white">
+                <option value="">គ្រប់កម្រិត (All Grades)</option>
+                <option value="7-9">ថ្នាក់ទី 7–9</option>
+                <option value="10-12">ថ្នាក់ទី 10–12</option>
+              </select>
+              <select id="globalSearchEquity" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white">
+                <option value="">បណ្ណក្រីក្រ៖ ទាំងអស់</option>
+                <option value="HAS">មានបណ្ណក្រីក្រ</option>
+                <option value="NONE">គ្មានបណ្ណ</option>
+              </select>
+            </div>
+            <p class="text-xs text-slate-500">Found: <strong id="globalSearchCount" class="text-[#1b365d]">0</strong> student(s)</p>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th class="px-3 py-2.5 text-center">ថ្នាក់</th>
+                    <th class="px-3 py-2.5 text-left">ឈ្មោះសិស្ស</th>
+                    <th class="px-3 py-2.5 text-center">ភេទ</th>
+                    <th class="px-3 py-2.5 text-center">ថ្ងៃកំណើត</th>
+                    <th class="px-3 py-2.5 text-left">ទីលំនៅ (ភូមិ, ឃុំ)</th>
+                    <th class="px-3 py-2.5 text-left">ឪពុក / ទូរសព្ទ</th>
+                    <th class="px-3 py-2.5 text-left">ម្តាយ / ទូរសព្ទ</th>
+                    <th class="px-3 py-2.5 text-center">បណ្ណក្រីក្រ</th>
+                  </tr>
+                </thead>
+                <tbody id="globalSearchBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: ACTIVITY LOG -->
+        <section id="adminTab-logs" class="hidden space-y-4">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm font-bold text-[#1b365d]">ប្រវត្តិសកម្មភាព (Activity Log)</h2>
+              <button id="btnClearLogs" class="text-xs px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600">Clear Logs</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Time</th>
+                    <th class="px-3 py-2 text-left">Action</th>
+                    <th class="px-3 py-2 text-left">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="activityLogBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SETTINGS & BACKUP -->
+        <section id="adminTab-settings" class="hidden space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <form id="settingsForm" class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <h2 class="text-sm font-bold text-[#1b365d]">ព័ត៌មានសាលា &amp; លេខកូដ Admin (School Info)</h2>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ឈ្មោះសាលា (School Name)</label>
+                <input id="setSchoolName" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">មន្ទីរអប់រំ (Department)</label>
+                <input id="setDept" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">ឆ្នាំសិក្សា (Display Label)</label>
+                  <input id="setYear" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">School Year Key (Archive)</label>
+                  <input id="setSchoolYearKey" type="text" placeholder="e.g. 2026-2027" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-ui" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">កាលបរិច្ឆេទចន្ទគតិ (Lunar Date)</label>
+                <input id="setLunar" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">កាលបរិច្ឆេទសុរិយគតិ (Solar Date)</label>
+                <input id="setSolar" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-red-700 mb-1">លេខកូដ Admin (Admin Password)</label>
+                <input id="setAdminCode" type="text" class="w-full px-3 py-2 rounded-lg border border-red-300 text-sm font-ui" />
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl navy-gradient text-white text-xs font-bold hover:opacity-95">
+                រក្សាទុកការកំណត់ (Save Settings)
+              </button>
+            </form>
+
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-4">
+              <h2 class="text-sm font-bold text-[#1b365d]">រក្សាទុក &amp; ស្ដារទិន្នន័យ (Backup &amp; Restore)</h2>
+              <p class="text-xs text-slate-500">Because GitHub Pages runs without a central server, export a JSON backup file to keep a copy of all classes, teacher codes, and student records—or import a backup on another device.</p>
+              <div class="flex flex-wrap gap-2">
+                <button id="btnExportJson" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800">
+                  ទាញយក Backup (.JSON)
+                </button>
+                <label class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+                  នាំចូល Backup (.JSON)
+                  <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+              <hr class="border-slate-100" />
+              <div class="bg-red-50 border border-red-200 rounded-xl p-3 space-y-2">
+                <p class="text-xs font-bold text-red-800">Danger Zone</p>
+                <button id="btnResetAllData" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700">
+                  លុបទិន្នន័យទាំងអស់ (Reset All Data)
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ========== 4. CLASS WORKSPACE (Teacher OR Admin viewing 1 class) ========== -->
+    <div id="viewClass" class="hidden flex-1 flex flex-col">
+      <header class="navy-gradient text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button id="btnBackToAdmin" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium">
+              ← Master Board
+            </button>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-base md:text-lg font-bold text-amber-200" id="classViewTitle">ថ្នាក់ទី —</h1>
+                <span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-semibold text-white">
+                  សរុប៖ <strong id="hdrClsTotal" class="font-ui text-amber-200">0</strong> នាក់
+                </span>
+                <span class="px-2 py-0.5 rounded-full bg-purple-500/35 border border-purple-200/40 text-[11px] font-semibold text-white">
+                  ស្រី៖ <strong id="hdrClsFemale" class="font-ui text-amber-200">0</strong> នាក់
+                </span>
+              </div>
+              <p class="text-[11px] text-blue-100">
+                គ្រូបន្ទុកថ្នាក់៖ <strong id="classViewTeacher" class="text-white">—</strong>
+                <button id="btnEditTeacherName" class="ml-1 underline text-amber-200 hover:text-amber-100 text-[10px]">កែឈ្មោះ</button>
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnAddStudent" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-300">
+              + បន្ថែមសិស្ស (Add)
+            </button>
+            <button id="btnPrintClass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium">
+              បោះពុម្ព (Print)
+            </button>
+            <button id="btnExportClassSis" class="px-3 py-1.5 rounded-lg bg-sky-500/85 hover:bg-sky-500 text-white text-xs font-semibold">
+              SIS .xlsx
+            </button>
+            <button id="btnExportClassCsv" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium">
+              CSV
+            </button>
+            <button id="btnClassLogout" class="px-3 py-1.5 rounded-lg bg-red-500/80 hover:bg-red-500 text-white text-xs font-medium">
+              ចាកចេញ
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-4">
+        <!-- Mini KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200">
+            <p class="text-[11px] text-slate-500">សិស្សសរុប (Total)</p>
+            <p id="clsKpiTotal" class="text-xl font-bold text-[#1b365d] font-ui">0</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200">
+            <p class="text-[11px] text-slate-500">ប្រុស (Male)</p>
+            <p id="clsKpiMale" class="text-xl font-bold text-blue-700 font-ui">0</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200">
+            <p class="text-[11px] text-slate-500">ស្រី (Female)</p>
+            <p id="clsKpiFemale" class="text-xl font-bold text-purple-700 font-ui">0</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200">
+            <p class="text-[11px] text-slate-500">មានបណ្ណក្រីក្រ (Equity)</p>
+            <p class="text-xl font-bold text-amber-600 font-ui"><span id="clsKpiEq">0</span> <span class="text-xs font-normal text-slate-500">(ស្រី <span id="clsKpiEqF">0</span>)</span></p>
+          </div>
+        </div>
+
+        <!-- Mode Switcher + Search within class -->
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex flex-wrap gap-2 items-center justify-between">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 shrink-0" role="tablist" aria-label="Entry Mode">
+            <button type="button" id="btnModeForm" class="px-3 py-1.5 rounded-md text-xs font-bold bg-[#1b365d] text-white transition">
+              ទម្រង់ (Form)
+            </button>
+            <button type="button" id="btnModeSheet" class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              តារាង (Sheet)
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2 flex-1 justify-end min-w-[220px]">
+            <input id="classSearchInput" type="text" placeholder="ស្វែងរកសិស្សក្នុងថ្នាក់នេះ..." class="flex-1 min-w-[180px] max-w-md px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#1b365d]" />
+            <select id="classGenderFilter" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="">ភេទ៖ ទាំងអស់</option>
+              <option value="ប្រុស">ប្រុស</option>
+              <option value="ស្រី">ស្រី</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Student Roster Table (Form Mode) -->
+        <div id="classFormContainer" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-[#1b365d] text-white">
+                <tr>
+                  <th class="px-2 py-2.5 text-center w-10">ល.រ</th>
+                  <th class="px-2 py-2.5 text-left min-w-[140px]">ឈ្មោះ</th>
+                  <th class="px-2 py-2.5 text-center">ភេទ</th>
+                  <th class="px-2 py-2.5 text-center">ថ្ងៃកំណើត</th>
+                  <th class="px-2 py-2.5 text-left min-w-[160px]">ទីលំនៅ (ភូមិ, ឃុំ, ស្រុក, ខេត្ត)</th>
+                  <th class="px-2 py-2.5 text-left min-w-[140px]">ឪពុក / មុខរបរ / ទូរសព្ទ</th>
+                  <th class="px-2 py-2.5 text-left min-w-[140px]">ម្តាយ / មុខរបរ / ទូរសព្ទ</th>
+                  <th class="px-2 py-2.5 text-center">បណ្ណក្រីក្រ</th>
+                  <th class="px-2 py-2.5 text-right w-24">សកម្មភាព</th>
+                </tr>
+              </thead>
+              <tbody id="classRosterBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="classEmptyStudents" class="hidden p-8 text-center text-xs text-slate-500">
+            មិនទាន់មានសិស្សក្នុងថ្នាក់នេះទេ។ ចុច <strong>"+ បន្ថែមសិស្ស"</strong> ដើម្បីចាប់ផ្ដើម។
+          </div>
+        </div>
+
+        <!-- Spreadsheet Grid Mode (Sheet Mode) -->
+        <div id="classSheetContainer" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-slate-600">ប្រអប់ពណ៌ក្រហមត្រូវតែបំពេញ (Red = Required; Phones &amp; last 3 columns are optional).</span>
+              <span id="sheetMissingBadge" class="hidden px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold"></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnSheetValidate" class="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 bg-white font-semibold hover:bg-red-50">
+                ពិនិត្យទិន្នន័យ (Check)
+              </button>
+              <button type="button" id="btnSheetAddRow" class="px-3 py-1.5 rounded-lg bg-[#1b365d] text-white font-semibold hover:opacity-95">
+                + បន្ថែមជួរដេក (Add Row)
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-[65vh]">
+            <table class="w-full border-collapse sheet-table text-xs">
+              <thead class="bg-[#1b365d] text-white sticky top-0 z-10">
+                <tr>
+                  <th rowspan="2" class="px-2 py-2 text-center w-10">ល.រ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[150px]">ឈ្មោះ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[80px]">ភេទ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[110px]">ថ្ងៃខែឆ្នាំកំណើត</th>
+                  <th colspan="4" class="px-2 py-1 text-center">ទីលំនៅបច្ចុប្បន្ន</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[130px]">ឪពុក</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[100px]">មុខរបរ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[110px]">លេខទូរសព្ទ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[130px]">ម្តាយ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[100px]">មុខរបរ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[110px]">លេខទូរសព្ទ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[85px]">បណ្ណក្រីក្រ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[95px]">ប្រភេទបណ្ណ</th>
+                  <th rowspan="2" class="px-2 py-2 min-w-[100px]">លេខបណ្ណ</th>
+                  <th rowspan="2" class="px-2 py-2 w-12">លុប</th>
+                </tr>
+                <tr>
+                  <th class="px-2 py-1 min-w-[95px]">ភូមិ</th>
+                  <th class="px-2 py-1 min-w-[95px]">ឃុំ</th>
+                  <th class="px-2 py-1 min-w-[95px]">ស្រុក</th>
+                  <th class="px-2 py-1 min-w-[95px]">ខេត្ត</th>
+                </tr>
+              </thead>
+              <tbody id="classSheetBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ========== MODALS ========== -->
+  <!-- Create / Edit Class Modal -->
+  <div id="modalClass" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="navy-gradient text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="modalClassTitle" class="font-bold text-sm">បង្កើតថ្នាក់ថ្មី (Create New Class)</h3>
+        <button data-close-modal="modalClass" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="classForm" class="p-5 space-y-4">
+        <input type="hidden" id="editClassId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ឈ្មោះថ្នាក់ (Class Name)</label>
+          <input id="clsNameInput" type="text" required placeholder="ឧ. 7A, 8B, 10A, 12C" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-[#1b365d] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">កម្រិតថ្នាក់ (Grade Group)</label>
+          <select id="clsGradeInput" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="7-9">ថ្នាក់ទី 7–9 (Lower Secondary)</option>
+            <option value="10-12">ថ្នាក់ទី 10–12 (Upper Secondary)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">លេខកូដសម្រាប់គ្រូ (Unique Teacher Code)</label>
+          <div class="flex gap-2">
+            <input id="clsCodeInput" type="text" required placeholder="e.g. 7A-4829" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm font-ui uppercase focus:ring-2 focus:ring-[#1b365d] focus:outline-none" />
+            <button type="button" id="btnGenCode" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Auto</button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Only the teacher with this code can view and edit this class.</p>
+        </div>
+        <p id="classFormError" class="hidden text-xs text-red-600 font-medium"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalClass" class="px-4 py-2 rounded-lg border border-slate-300 text-xs text-slate-700 hover:bg-slate-50">បោះបង់</button>
+          <button type="submit" class="px-4 py-2 rounded-lg navy-gradient text-white text-xs font-bold hover:opacity-95">រក្សាទុក</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Student Modal (All 17 Sample.xlsx fields) -->
+  <div id="modalStudent" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="navy-gradient text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <h3 id="modalStudentTitle" class="font-bold text-sm">បន្ថែមសិស្សថ្មី (Add Student)</h3>
+        <button data-close-modal="modalStudent" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="studentForm" class="p-5 overflow-y-auto space-y-4 text-xs">
+        <input type="hidden" id="editStudentId" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-700 mb-1">ឈ្មោះសិស្ស (Name) *</label>
+            <input id="stName" type="text" required placeholder="ឧ. សុខ វិបុល" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#1b365d] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ភេទ (Gender) *</label>
+            <select id="stGender" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="">រើសភេទ</option>
+              <option value="ប្រុស">ប្រុស</option>
+              <option value="ស្រី">ស្រី</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ថ្ងៃខែឆ្នាំកំណើត (Date of Birth) *</label>
+            <input id="stDob" type="text" required placeholder="ឧ. 12/05/2012" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div class="hidden sm:block"></div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+          <p class="font-bold text-[#1b365d]">ទីលំនៅបច្ចុប្បន្ន (Current Address) *</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input id="stVillage" type="text" required placeholder="ភូមិ (Village) *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input id="stCommune" type="text" required placeholder="ឃុំ (Commune) *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input id="stDistrict" type="text" required placeholder="ស្រុក (District) *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+            <input id="stProvince" type="text" required placeholder="ខេត្ត (Province) *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <p class="sm:col-span-3 font-bold text-[#1b365d]">ព័ត៌មានឪពុក (Father) — លេខទូរសព្ទមិនបង្ខំ</p>
+          <input id="stFather" type="text" required placeholder="ឈ្មោះឪពុក *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          <input id="stFatherJob" type="text" required placeholder="មុខរបរ *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          <input id="stFatherPhone" type="text" placeholder="លេខទូរសព្ទ (Optional)" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <p class="sm:col-span-3 font-bold text-[#1b365d]">ព័ត៌មានម្តាយ (Mother) — លេខទូរសព្ទមិនបង្ខំ</p>
+          <input id="stMother" type="text" required placeholder="ឈ្មោះម្តាយ *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          <input id="stMotherJob" type="text" required placeholder="មុខរបរ *" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+          <input id="stMotherPhone" type="text" placeholder="លេខទូរសព្ទ (Optional)" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-amber-50 rounded-xl p-3 border border-amber-200">
+          <p class="sm:col-span-3 font-bold text-amber-800">បណ្ណក្រីក្រ (Equity Card — Optional)</p>
+          <select id="stEquity" class="px-2.5 py-2 rounded-lg border border-amber-300 bg-white">
+            <option value="គ្មាន">គ្មាន</option>
+            <option value="មាន">មាន</option>
+            <option value="មាន.ស">មាន.ស</option>
+          </select>
+          <input id="stCardType" type="text" placeholder="ប្រភេទបណ្ណ (Type)" class="px-2.5 py-2 rounded-lg border border-amber-300 bg-white" />
+          <input id="stCardNo" type="text" placeholder="លេខបណ្ណ (Card No.)" class="px-2.5 py-2 rounded-lg border border-amber-300 bg-white" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modalStudent" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">បោះបង់</button>
+          <button type="submit" class="px-5 py-2 rounded-lg navy-gradient text-white font-bold hover:opacity-95">រក្សាទុក (Save Student)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Save / Print Classes Modal -->
+  <div id="modalAdminExport" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="navy-gradient text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-sm">រក្សាទុក / បោះពុម្ពតាមថ្នាក់ (Save / Print Classes)</h3>
+        <button data-close-modal="modalAdminExport" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto text-xs">
+        <div class="flex items-center justify-between">
+          <p class="font-semibold text-slate-700">ជ្រើសរើសថ្នាក់ (Select Classes):</p>
+          <div class="space-x-2">
+            <button type="button" id="btnExportSelectAll" class="text-blue-700 hover:underline font-semibold">Select All</button>
+            <button type="button" id="btnExportClearAll" class="text-slate-500 hover:underline">Clear</button>
+          </div>
+        </div>
+        <div id="adminExportClassList" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        <div class="space-y-2.5">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-emerald-900">Excel (.xlsx) — Styled Borders &amp; Khmer Font</p>
+              <p class="text-[11px] text-emerald-700">One formatted worksheet per class matching official layout</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="btnExportSelectedXlsx" class="px-3 py-1.5 rounded-lg border border-emerald-600 bg-white text-emerald-800 font-semibold hover:bg-emerald-100">
+                Selected .xlsx
+              </button>
+              <button type="button" id="btnExportAllXlsx" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800">
+                All .xlsx
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-sky-900">SIS System Excel (.xlsx) — 62 Columns</p>
+              <p class="text-[11px] text-sky-700">Auto-splits នាមត្រកូល/ឈ្មោះ, default សិស្សពេញម៉ោង, blank ID, today's join date</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="btnExportSelectedSis" class="px-3 py-1.5 rounded-lg border border-sky-600 bg-white text-sky-800 font-semibold hover:bg-sky-100">
+                Selected SIS
+              </button>
+              <button type="button" id="btnExportAllSis" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white font-bold hover:bg-sky-800">
+                All SIS
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-rose-900">Save as PDF / Print</p>
+              <p class="text-[11px] text-rose-700">In the print window, choose <strong>Save as PDF</strong> (Landscape)</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="btnPdfSelectedClasses" class="px-3 py-1.5 rounded-lg border border-rose-600 bg-white text-rose-800 font-semibold hover:bg-rose-100">
+                Selected PDF
+              </button>
+              <button type="button" id="btnPdfAllClasses" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white font-bold hover:bg-rose-800">
+                All PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-2">
+              <button type="button" id="btnExportSelectedCsv" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100">
+                Save Selected CSV
+              </button>
+              <button type="button" id="btnExportAllCsvModal" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white font-semibold hover:bg-teal-800">
+                Save All CSV
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="btnPrintSelectedClasses" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white font-semibold hover:bg-slate-800">
+                Print Selected
+              </button>
+              <button type="button" id="btnPrintAllClasses" class="px-3 py-1.5 rounded-lg navy-gradient text-white font-bold hover:opacity-95">
+                Print All Classes
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="modalConfirm" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
+      <h3 id="confirmTitle" class="font-bold text-sm text-slate-800">Confirm</h3>
+      <p id="confirmMsg" class="text-xs text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button data-close-modal="modalConfirm" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2"></div>
+
+  <!-- Official Printable Khmer Roster -->
+  <div id="printArea"></div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CLOUD SYNC CONFIG (Paste your Project URL & anon public key)
+    // Leave blank to run in Local Browser Mode.
+    // NEVER paste the service_role secret key here!
+    // =========================================================================
+    const SUPABASE_URL = 'https://vpazfczmecbjcmsjcjat.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_HOK7bjqAnI6ikG42xXPGkw_3y1n2S_A';
+
+    const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+    const isCloud = () => Boolean(sb);
+
+    const STORAGE_KEY = 'hsm_school_app_v1';
+    const KHMER_REGEX = /[\u1780-\u17FF]/;
+
+    const DEFAULT_STATE = {
+      settings: {
+        kingdom: 'ព្រះរាជាណាចក្រកម្ពុជា',
+        motto: 'ជាតិ  សាសនា  ព្រះមហាក្សត្រ',
+        dept: 'មន្ទីរអប់រំ យុវជន និងកីឡាខេត្តកំពង់ចាម',
+        school: 'វិទ្យាល័យ ហ៊ុន សែន មានជ័យ',
+        year: 'ឆ្នាំសិក្សា ២០២៦-២០២៧',
+        schoolYear: '2026-2027',
+        lunar: 'ថ្ងៃសុក្រ ៤រោច ខែអស្សុជ ឆ្នាំមមី អដ្ឋស័ក ពុទ្ធសករាជ ២៥៧០',
+        solar: 'មានជ័យ ថ្ងៃទី ៣០ ខែតុលា ឆ្នាំ២០២៦',
+        adminCode: 'HS@321'
+      },
+      classes: [],
+      logs: []
+    };
+
+    let state = loadState();
+    let session = { role: null, classId: null, code: null }; // role: 'admin' | 'teacher'
+    let teacherMode = 'form'; // 'form' | 'sheet'
+    let barChart = null;
+    let confirmCallback = null;
+    const syncTimers = {};
+
+    function updateSyncBadges() {
+      const text = isCloud() ? 'Cloud Sync: Supabase' : 'Local Mode (Offline)';
+      const clsLogin = isCloud()
+        ? 'inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200'
+        : 'inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold';
+      const el1 = document.getElementById('syncStatusLogin');
+      const el2 = document.getElementById('syncStatusAdmin');
+      if (el1) { el1.textContent = text; el1.className = clsLogin; }
+      if (el2) { el2.textContent = isCloud() ? '☁ Cloud Synced' : 'Local Mode'; }
+    }
+
+    async function cloudRpc(fnName, params) {
+      if (!isCloud()) return null;
+      try {
+        const { data, error } = await sb.rpc(fnName, params);
+        if (error) throw error;
+        return data;
+      } catch (err) {
+        console.error('Supabase RPC error:', fnName, err);
+        toast('Cloud sync error: ' + (err.message || 'Check connection'), 'error');
+        return { error: 'NETWORK_ERROR' };
+      }
+    }
+
+    function scheduleStudentSync(clsId, st) {
+      if (!isCloud()) return;
+      clearTimeout(syncTimers[st.id]);
+      syncTimers[st.id] = setTimeout(() => {
+        cloudRpc('rpc_upsert_student', {
+          p_code: session.code,
+          p_school_year: state.settings.schoolYear || '2026-2027',
+          p_class_id: clsId,
+          p_student: st
+        });
+      }, 350);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          settings: Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {}),
+          classes: Array.isArray(parsed.classes) ? parsed.classes : [],
+          logs: Array.isArray(parsed.logs) ? parsed.logs : []
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function addLog(action, details) {
+      state.logs.unshift({ time: new Date().toLocaleString(), action, details });
+      if (state.logs.length > 150) state.logs.length = 150;
+      saveState();
+    }
+
+    function toast(msg, type = 'success') {
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : (type === 'info' ? 'bg-slate-800' : 'bg-emerald-700');
+      el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium max-w-xs transition-opacity`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function uid(prefix) {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function askConfirm(title, msg, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      confirmCallback = onOk;
+      openModal('modalConfirm');
+    }
+
+    function generateCode(clsName) {
+      const clean = (clsName || 'CL').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'CL';
+      const num = Math.floor(1000 + Math.random() * 9000);
+      return `${clean}-${num}`;
+    }
+
+    function copyText(text, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+      } else {
+        fallbackCopy(text, okMsg);
+      }
+    }
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('Copy failed', 'error'); }
+      ta.remove();
+    }
+
+    function showView(viewId) {
+      ['viewLogin', 'viewTeacherGate', 'viewAdmin', 'viewClass'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+    }
+
+    function syncHeaderText() {
+      document.getElementById('loginDept').textContent = state.settings.dept;
+      document.getElementById('loginSchool').textContent = state.settings.school;
+      document.getElementById('loginYear').textContent = state.settings.year;
+      document.getElementById('adminHeaderSchool').textContent = state.settings.school;
+      document.getElementById('adminHeaderYear').textContent = state.settings.year;
+      document.getElementById('setSchoolName').value = state.settings.school;
+      document.getElementById('setDept').value = state.settings.dept;
+      document.getElementById('setYear').value = state.settings.year;
+      document.getElementById('setSchoolYearKey').value = state.settings.schoolYear || '2026-2027';
+      document.getElementById('setLunar').value = state.settings.lunar;
+      document.getElementById('setSolar').value = state.settings.solar;
+      document.getElementById('setAdminCode').value = state.settings.adminCode;
+    }
+
+    // ========== LOGIN ==========
+    document.getElementById('toggleCodeBtn').addEventListener('click', () => {
+      const inp = document.getElementById('accessCodeInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const code = document.getElementById('accessCodeInput').value.trim();
+      const err = document.getElementById('loginError');
+      err.classList.add('hidden');
+      if (!code) {
+        err.textContent = 'សូមបញ្ចូលលេខកូដ (Please enter an access code).';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      // Live Supabase Authentication via secure RPC
+      if (isCloud()) {
+        const res = await cloudRpc('rpc_login', { p_access_code: code, p_school_year: state.settings.schoolYear || null });
+        if (!res || res.error) {
+          err.textContent = res && res.error === 'NETWORK_ERROR'
+            ? 'Could not connect to Supabase. Check internet or keys.'
+            : 'លេខកូដមិនត្រឹមត្រូវទេ (Invalid access code).';
+          err.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('accessCodeInput').value = '';
+        if (res.settings) state.settings = Object.assign({}, state.settings, res.settings);
+        if (res.role === 'admin') {
+          state.classes = res.classes || [];
+          state.logs = res.logs || [];
+          session = { role: 'admin', classId: null, code };
+          saveState();
+          showView('viewAdmin');
+          switchAdminTab('dashboard');
+          renderAdmin();
+          toast('Synced with Supabase');
+          return;
+        }
+        if (res.role === 'teacher' && res.class) {
+          state.classes = [res.class];
+          session = { role: 'teacher', classId: res.class.id, code };
+          saveState();
+          if (!res.class.teacher || !KHMER_REGEX.test(res.class.teacher)) {
+            document.getElementById('gateClassTitle').textContent = `ថ្នាក់ទី ${res.class.name}`;
+            document.getElementById('teacherKhmerInput').value = '';
+            document.getElementById('teacherGateError').classList.add('hidden');
+            showView('viewTeacherGate');
+          } else {
+            showView('viewClass');
+            renderClassView();
+          }
+          return;
+        }
+      }
+
+      // Local Mode fallback
+      if (code === state.settings.adminCode) {
+        session = { role: 'admin', classId: null, code };
+        document.getElementById('accessCodeInput').value = '';
+        addLog('Admin Login', 'Opened School Master Board');
+        showView('viewAdmin');
+        switchAdminTab('dashboard');
+        renderAdmin();
+        return;
+      }
+
+      const matched = state.classes.find(c => c.code.toLowerCase() === code.toLowerCase());
+      if (matched) {
+        session = { role: 'teacher', classId: matched.id, code };
+        document.getElementById('accessCodeInput').value = '';
+        addLog('Teacher Login', `Class ${matched.name}`);
+        if (!matched.teacher || !KHMER_REGEX.test(matched.teacher)) {
+          document.getElementById('gateClassTitle').textContent = `ថ្នាក់ទី ${matched.name}`;
+          document.getElementById('teacherKhmerInput').value = '';
+          document.getElementById('teacherGateError').classList.add('hidden');
+          showView('viewTeacherGate');
+        } else {
+          showView('viewClass');
+          renderClassView();
+        }
+        return;
+      }
+
+      err.textContent = 'លេខកូដមិនត្រឹមត្រូវទេ (Invalid access code).';
+      err.classList.remove('hidden');
+    });
+
+    // ========== TEACHER KHMER NAME GATE ==========
+    document.getElementById('teacherGateForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const cls = state.classes.find(c => c.id === session.classId);
+      if (!cls) return;
+      const val = document.getElementById('teacherKhmerInput').value.trim();
+      const err = document.getElementById('teacherGateError');
+      if (!val || !KHMER_REGEX.test(val)) {
+        err.textContent = 'សូមបញ្ចូលឈ្មោះគ្រូជាអក្សរខ្មែរឱ្យបានត្រឹមត្រូវ (Khmer script required).';
+        err.classList.remove('hidden');
+        return;
+      }
+      cls.teacher = val;
+      addLog('Teacher Name Set', `Class ${cls.name}: ${val}`);
+      saveState();
+      if (isCloud()) {
+        cloudRpc('rpc_set_teacher_name', {
+          p_code: session.code, p_class_id: cls.id, p_teacher: val, p_school_year: state.settings.schoolYear || '2026-2027'
+        });
+      }
+      showView('viewClass');
+      renderClassView();
+      toast('ស្វាគមន៍ ' + val);
+    });
+
+    function logout() {
+      session = { role: null, classId: null, code: null };
+      syncHeaderText();
+      showView('viewLogin');
+    }
+    document.getElementById('gateLogoutBtn').addEventListener('click', logout);
+    document.getElementById('btnAdminLogout').addEventListener('click', logout);
+    document.getElementById('btnClassLogout').addEventListener('click', logout);
+
+    // ========== ADMIN TABS ==========
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        const active = btn.dataset.adminTab === tab;
+        btn.classList.toggle('border-amber-300', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-blue-100', !active);
+      });
+      ['dashboard', 'classes', 'search', 'logs', 'settings'].forEach(t => {
+        document.getElementById('adminTab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      if (tab === 'search') renderGlobalSearch();
+      if (tab === 'logs') renderLogs();
+      if (tab === 'classes') renderClassesTab();
+    }
+    document.querySelectorAll('.admin-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+    });
+
+    // ========== RENDER ADMIN DASHBOARD ==========
+    function isEquity(st) {
+      return st.equity && st.equity !== 'គ្មាន';
+    }
+
+    function renderAdmin() {
+      syncHeaderText();
+      let total = 0, male = 0, female = 0, eq = 0, eqF = 0, missingTeacher = 0;
+      const g79 = { m: 0, f: 0, t: 0, e: 0 };
+      const g1012 = { m: 0, f: 0, t: 0, e: 0 };
+
+      state.classes.forEach(c => {
+        if (!c.teacher || !KHMER_REGEX.test(c.teacher)) missingTeacher++;
+        const grp = c.grade === '7-9' ? g79 : g1012;
+        c.students.forEach(st => {
+          total++; grp.t++;
+          if (st.gender === 'ស្រី') { female++; grp.f++; } else if (st.gender === 'ប្រុស') { male++; grp.m++; }
+          if (isEquity(st)) { eq++; grp.e++; if (st.gender === 'ស្រី') eqF++; }
+        });
+      });
+
+      const classCount = state.classes.length;
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiMale').textContent = male;
+      document.getElementById('kpiFemale').textContent = female;
+      document.getElementById('kpiClasses').textContent = classCount;
+      document.getElementById('kpiEquity').textContent = eq;
+      document.getElementById('kpiAvg').textContent = classCount ? (total / classCount).toFixed(1) : '0.0';
+      document.getElementById('kpiEquityFemale').textContent = eqF;
+      document.getElementById('kpiMissingTeacher').textContent = missingTeacher;
+
+      document.getElementById('gradeBreakdownBody').innerHTML = `
+        <tr>
+          <td class="p-2 font-semibold text-slate-800">ថ្នាក់ទី 7–9</td>
+          <td class="p-2 text-center font-ui">${g79.m}</td>
+          <td class="p-2 text-center font-ui">${g79.f}</td>
+          <td class="p-2 text-center font-bold font-ui text-[#1b365d]">${g79.t}</td>
+          <td class="p-2 text-center font-ui text-amber-700">${g79.e}</td>
+        </tr>
+        <tr>
+          <td class="p-2 font-semibold text-slate-800">ថ្នាក់ទី 10–12</td>
+          <td class="p-2 text-center font-ui">${g1012.m}</td>
+          <td class="p-2 text-center font-ui">${g1012.f}</td>
+          <td class="p-2 text-center font-bold font-ui text-[#1b365d]">${g1012.t}</td>
+          <td class="p-2 text-center font-ui text-amber-700">${g1012.e}</td>
+        </tr>
+        <tr class="bg-slate-50 font-bold">
+          <td class="p-2">សរុបរួម</td>
+          <td class="p-2 text-center font-ui">${male}</td>
+          <td class="p-2 text-center font-ui">${female}</td>
+          <td class="p-2 text-center font-ui text-[#1b365d]">${total}</td>
+          <td class="p-2 text-center font-ui text-amber-700">${eq}</td>
+        </tr>
+      `;
+
+      document.getElementById('emptyClassesBanner').classList.toggle('hidden', classCount > 0);
+      document.getElementById('classSummaryCard').classList.toggle('hidden', classCount === 0);
+
+      const tbody = document.getElementById('dashboardClassTableBody');
+      tbody.innerHTML = state.classes.map(c => {
+        const cm = c.students.filter(s => s.gender === 'ប្រុស').length;
+        const cf = c.students.filter(s => s.gender === 'ស្រី').length;
+        const ce = c.students.filter(isEquity).length;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 font-bold text-[#1b365d]">${escapeHtml(c.name)}</td>
+            <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-[11px]">${escapeHtml(c.grade)}</span></td>
+            <td class="px-3 py-2.5">${c.teacher ? escapeHtml(c.teacher) : '<span class="text-amber-600 italic">រង់ចាំគ្រូបញ្ចូល</span>'}</td>
+            <td class="px-3 py-2.5 text-center font-bold font-ui">${c.students.length}</td>
+            <td class="px-3 py-2.5 text-center font-ui">${cm}</td>
+            <td class="px-3 py-2.5 text-center font-ui">${cf}</td>
+            <td class="px-3 py-2.5 text-center font-ui text-amber-700">${ce}</td>
+            <td class="px-3 py-2.5 text-center font-ui">
+              <button data-copy-code="${escapeHtml(c.code)}" class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 hover:bg-blue-100 font-semibold">${escapeHtml(c.code)}</button>
+            </td>
+            <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+              <button data-open-class="${c.id}" class="px-2 py-1 rounded bg-[#1b365d] text-white hover:opacity-90">Open</button>
+              <button data-edit-class="${c.id}" class="px-2 py-1 rounded border border-slate-300 hover:bg-slate-100">Edit</button>
+              <button data-del-class="${c.id}" class="px-2 py-1 rounded border border-red-200 text-red-600 hover:bg-red-50">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderBarChart();
+      renderClassesTab();
+    }
+
+    function renderBarChart() {
+      const ctx = document.getElementById('classBarChart').getContext('2d');
+      const labels = state.classes.map(c => c.name);
+      const maleData = state.classes.map(c => c.students.filter(s => s.gender === 'ប្រុស').length);
+      const femaleData = state.classes.map(c => c.students.filter(s => s.gender === 'ស្រី').length);
+
+      if (barChart) barChart.destroy();
+      barChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['No Classes'],
+          datasets: [
+            { label: 'ប្រុស (Male)', data: labels.length ? maleData : [0], backgroundColor: '#1b365d', borderRadius: 4 },
+            { label: 'ស្រី (Female)', data: labels.length ? femaleData : [0], backgroundColor: '#9333ea', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+          },
+          plugins: { legend: { position: 'top' } }
+        }
+      });
+    }
+
+    function renderClassesTab() {
+      const grid = document.getElementById('classesCardsGrid');
+      if (state.classes.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-8 text-center text-xs text-slate-500 border border-dashed border-slate-300">មិនទាន់មានថ្នាក់រៀនទេ។ ចុច <strong>"+ បង្កើតថ្នាក់ថ្មី"</strong> ខាងលើ។</div>`;
+        return;
+      }
+      grid.innerHTML = state.classes.map(c => `
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-[#1b365d]">ថ្នាក់ទី ${escapeHtml(c.name)}</h3>
+              <p class="text-[11px] text-slate-500">កម្រិត ${escapeHtml(c.grade)} • ${c.students.length} សិស្ស</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>
+          </div>
+          <div class="text-xs text-slate-600">
+            គ្រូបន្ទុកថ្នាក់៖ <strong>${c.teacher ? escapeHtml(c.teacher) : '— (រង់ចាំគ្រូបញ្ចូល)'}</strong>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] text-amber-800 font-semibold">Teacher Access Code</p>
+              <p class="text-sm font-bold font-ui text-slate-900 tracking-wider">${escapeHtml(c.code)}</p>
+            </div>
+            <button data-copy-code="${escapeHtml(c.code)}" class="px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold">Copy</button>
+          </div>
+          <div class="flex gap-2 mt-auto pt-1">
+            <button data-open-class="${c.id}" class="flex-1 py-1.5 rounded-lg navy-gradient text-white text-xs font-semibold">Open Class</button>
+            <button data-edit-class="${c.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs hover:bg-slate-50">Edit</button>
+            <button data-del-class="${c.id}" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs hover:bg-red-50">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Delegated clicks inside Admin view
+    document.getElementById('viewAdmin').addEventListener('click', e => {
+      const openBtn = e.target.closest('[data-open-class]');
+      const editBtn = e.target.closest('[data-edit-class]');
+      const delBtn = e.target.closest('[data-del-class]');
+      const copyBtn = e.target.closest('[data-copy-code]');
+
+      if (copyBtn) {
+        copyText(copyBtn.dataset.copyCode, 'Copied code: ' + copyBtn.dataset.copyCode);
+        return;
+      }
+      if (openBtn) {
+        session.classId = openBtn.dataset.openClass;
+        showView('viewClass');
+        renderClassView();
+        return;
+      }
+      if (editBtn) {
+        openClassModal(editBtn.dataset.editClass);
+        return;
+      }
+      if (delBtn) {
+        const cls = state.classes.find(c => c.id === delBtn.dataset.delClass);
+        if (!cls) return;
+        askConfirm('Delete Class ' + cls.name + '?', `This will permanently remove class ${cls.name} and its ${cls.students.length} student record(s).`, async () => {
+          if (isCloud()) {
+            await cloudRpc('rpc_admin_delete_class', { p_admin_code: session.code, p_class_id: cls.id, p_school_year: state.settings.schoolYear || '2026-2027' });
+          }
+          state.classes = state.classes.filter(c => c.id !== cls.id);
+          addLog('Delete Class', `Class ${cls.name} deleted`);
+          saveState();
+          renderAdmin();
+          toast(`Deleted class ${cls.name}`);
+        });
+      }
+    });
+
+    // ========== CREATE / EDIT CLASS MODAL ==========
+    function openClassModal(classId = null) {
+      document.getElementById('classFormError').classList.add('hidden');
+      if (classId) {
+        const cls = state.classes.find(c => c.id === classId);
+        if (!cls) return;
+        document.getElementById('modalClassTitle').textContent = 'កែប្រែថ្នាក់ (Edit Class)';
+        document.getElementById('editClassId').value = cls.id;
+        document.getElementById('clsNameInput').value = cls.name;
+        document.getElementById('clsGradeInput').value = cls.grade;
+        document.getElementById('clsCodeInput').value = cls.code;
+      } else {
+        document.getElementById('modalClassTitle').textContent = 'បង្កើតថ្នាក់ថ្មី (Create New Class)';
+        document.getElementById('editClassId').value = '';
+        document.getElementById('clsNameInput').value = '';
+        document.getElementById('clsGradeInput').value = '7-9';
+        document.getElementById('clsCodeInput').value = generateCode('');
+      }
+      openModal('modalClass');
+    }
+
+    ['btnAdminNewClassTop', 'btnEmptyCreateClass', 'btnClassesTabAdd'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => openClassModal(null));
+    });
+    document.getElementById('btnGenCode').addEventListener('click', () => {
+      document.getElementById('clsCodeInput').value = generateCode(document.getElementById('clsNameInput').value);
+    });
+
+    document.getElementById('classForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('editClassId').value;
+      const name = document.getElementById('clsNameInput').value.trim();
+      const grade = document.getElementById('clsGradeInput').value;
+      const code = document.getElementById('clsCodeInput').value.trim();
+      const err = document.getElementById('classFormError');
+
+      if (!name || !code) return;
+      if (code === state.settings.adminCode) {
+        err.textContent = 'Teacher code cannot be the same as Admin password.';
+        err.classList.remove('hidden'); return;
+      }
+      const dupName = state.classes.find(c => c.id !== id && c.name.toLowerCase() === name.toLowerCase());
+      if (dupName) {
+        err.textContent = `Class "${name}" already exists.`;
+        err.classList.remove('hidden'); return;
+      }
+      const dupCode = state.classes.find(c => c.id !== id && c.code.toLowerCase() === code.toLowerCase());
+      if (dupCode) {
+        err.textContent = `Code "${code}" is already assigned to class ${dupCode.name}.`;
+        err.classList.remove('hidden'); return;
+      }
+
+      let savedCls = null;
+      if (id) {
+        savedCls = state.classes.find(c => c.id === id);
+        savedCls.name = name; savedCls.grade = grade; savedCls.code = code;
+        addLog('Update Class', `Class ${name} (code: ${code})`);
+        toast(`Updated class ${name}`);
+      } else {
+        savedCls = { id: uid('cls'), name, grade, code, teacher: '', students: [] };
+        state.classes.push(savedCls);
+        addLog('Create Class', `Class ${name} (Grade ${grade}, code: ${code})`);
+        toast(`Created class ${name} — Teacher code: ${code}`);
+      }
+      if (isCloud()) {
+        cloudRpc('rpc_admin_upsert_class', {
+          p_admin_code: session.code,
+          p_school_year: state.settings.schoolYear || '2026-2027',
+          p_class: { id: savedCls.id, name: savedCls.name, grade: savedCls.grade, code: savedCls.code, teacher: savedCls.teacher || '' }
+        });
+      }
+      saveState();
+      closeModal('modalClass');
+      renderAdmin();
+    });
+
+    // Load demo classes button
+    document.getElementById('btnLoadDemo').addEventListener('click', () => {
+      state.classes = [
+        {
+          id: uid('cls'), name: '7A', grade: '7-9', code: '7A-1024', teacher: 'សុខ ចាន់ដា',
+          students: [
+            { id: uid('st'), name: 'កែវ វិបុល', gender: 'ប្រុស', dob: '12/04/2014', village: 'មានជ័យ', commune: 'មានជ័យ', district: 'ស្រីសន្ធរ', province: 'កំពង់ចាម', father: 'កែវ សារ៉េត', fatherJob: 'កសិករ', fatherPhone: '012 345 678', mother: 'ហេង សុភាព', motherJob: 'កសិករ', motherPhone: '016 222 111', equity: 'មាន', cardType: 'ក្រីក្រ ១', cardNo: 'KC-001' },
+            { id: uid('st'), name: 'ចាន់ ស្រីនាង', gender: 'ស្រី', dob: '03/09/2014', village: 'ព្រែកដំបូក', commune: 'មានជ័យ', district: 'ស្រីសន្ធរ', province: 'កំពង់ចាម', father: 'ចាន់ វុទ្ធី', fatherJob: 'លក់ដូរ', fatherPhone: '097 444 555', mother: 'សួន ម៉ាលី', motherJob: 'មេផ្ទះ', motherPhone: '', equity: 'គ្មាន', cardType: '', cardNo: '' }
+          ]
+        },
+        {
+          id: uid('cls'), name: '10A', grade: '10-12', code: '10A-2048', teacher: '',
+          students: [
+            { id: uid('st'), name: 'លី ដារ៉ា', gender: 'ប្រុស', dob: '21/01/2011', village: 'មានជ័យ', commune: 'មានជ័យ', district: 'ស្រីសន្ធរ', province: 'កំពង់ចាម', father: 'លី ហាក់', fatherJob: 'ជាងឈើ', fatherPhone: '088 123 456', mother: 'គឹម ឡេង', motherJob: 'លក់ដូរ', motherPhone: '010 999 888', equity: 'មាន.ស', cardType: 'ក្រីក្រ ២', cardNo: 'KC-019' }
+          ]
+        }
+      ];
+      addLog('Load Demo Data', 'Loaded 7A (code: 7A-1024) and 10A (code: 10A-2048)');
+      saveState();
+      renderAdmin();
+      toast('Demo classes loaded: 7A (7A-1024) & 10A (10A-2048)');
+    });
+
+    // ========== GLOBAL SEARCH ==========
+    function renderGlobalSearch() {
+      const q = document.getElementById('globalSearchInput').value.trim().toLowerCase();
+      const gradeFilter = document.getElementById('globalSearchGrade').value;
+      const eqFilter = document.getElementById('globalSearchEquity').value;
+
+      const results = [];
+      state.classes.forEach(c => {
+        if (gradeFilter && c.grade !== gradeFilter) return;
+        c.students.forEach(st => {
+          if (eqFilter === 'HAS' && !isEquity(st)) return;
+          if (eqFilter === 'NONE' && isEquity(st)) return;
+          const hay = [c.name, st.name, st.gender, st.dob, st.village, st.commune, st.district, st.province, st.father, st.fatherPhone, st.mother, st.motherPhone, st.cardNo].join(' ').toLowerCase();
+          if (!q || hay.includes(q)) results.push({ cls: c, st });
+        });
+      });
+
+      document.getElementById('globalSearchCount').textContent = results.length;
+      const tbody = document.getElementById('globalSearchBody');
+      if (results.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">រកមិនឃើញទិន្នន័យ (No matching students)</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = results.map(({ cls, st }) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 text-center font-bold text-[#1b365d]">${escapeHtml(cls.name)}</td>
+          <td class="px-3 py-2 font-semibold">${escapeHtml(st.name)}</td>
+          <td class="px-3 py-2 text-center">${escapeHtml(st.gender)}</td>
+          <td class="px-3 py-2 text-center">${escapeHtml(st.dob || '—')}</td>
+          <td class="px-3 py-2">${escapeHtml([st.village, st.commune].filter(Boolean).join(', ') || '—')}</td>
+          <td class="px-3 py-2">${escapeHtml(st.father || '—')}${st.fatherPhone ? '<br><span class="text-slate-500">' + escapeHtml(st.fatherPhone) + '</span>' : ''}</td>
+          <td class="px-3 py-2">${escapeHtml(st.mother || '—')}${st.motherPhone ? '<br><span class="text-slate-500">' + escapeHtml(st.motherPhone) + '</span>' : ''}</td>
+          <td class="px-3 py-2 text-center">${isEquity(st) ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">${escapeHtml(st.equity)}</span>` : '—'}</td>
+        </tr>
+      `).join('');
+    }
+    ['globalSearchInput', 'globalSearchGrade', 'globalSearchEquity'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderGlobalSearch);
+      document.getElementById(id).addEventListener('change', renderGlobalSearch);
+    });
+
+    // ========== LOGS & SETTINGS ==========
+    function renderLogs() {
+      const tbody = document.getElementById('activityLogBody');
+      if (state.logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400">No logs yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.logs.map(l => `
+        <tr>
+          <td class="px-3 py-2 text-slate-500 whitespace-nowrap font-ui">${escapeHtml(l.time)}</td>
+          <td class="px-3 py-2 font-semibold text-[#1b365d]">${escapeHtml(l.action)}</td>
+          <td class="px-3 py-2">${escapeHtml(l.details)}</td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('btnClearLogs').addEventListener('click', () => {
+      if (isCloud()) {
+        cloudRpc('rpc_clear_logs', { p_admin_code: session.code, p_school_year: state.settings.schoolYear || '2026-2027' });
+      }
+      state.logs = []; saveState(); renderLogs(); toast('Logs cleared');
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.settings.school = document.getElementById('setSchoolName').value.trim() || DEFAULT_STATE.settings.school;
+      state.settings.dept = document.getElementById('setDept').value.trim() || DEFAULT_STATE.settings.dept;
+      state.settings.year = document.getElementById('setYear').value.trim() || DEFAULT_STATE.settings.year;
+      state.settings.schoolYear = document.getElementById('setSchoolYearKey').value.trim() || '2026-2027';
+      state.settings.lunar = document.getElementById('setLunar').value.trim();
+      state.settings.solar = document.getElementById('setSolar').value.trim();
+      const newCode = document.getElementById('setAdminCode').value.trim();
+      if (newCode) state.settings.adminCode = newCode;
+      if (isCloud()) {
+        cloudRpc('rpc_admin_save_settings', { p_admin_code: session.code, p_settings: state.settings });
+        if (newCode) session.code = newCode;
+      }
+      addLog('Settings Updated', 'Updated school info / admin code');
+      saveState(); syncHeaderText(); toast('Settings saved');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Hun_Sen_Meanchey_Backup.json';
+      a.click();
+      toast('Backup downloaded');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!imported.classes || !imported.settings) throw new Error('Invalid');
+          state = imported; saveState(); renderAdmin();
+          toast('Backup restored successfully');
+        } catch (err) { toast('Invalid backup JSON file', 'error'); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnResetAllData').addEventListener('click', () => {
+      askConfirm('Reset All Data?', 'This removes all classes, students, and logs and resets Admin code to HS@321.', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState(); renderAdmin(); toast('All data reset');
+      });
+    });
+
+    // ========== CLASS VIEW (TEACHER / ADMIN) ==========
+    function getActiveClass() {
+      return state.classes.find(c => c.id === session.classId);
+    }
+
+    document.getElementById('btnBackToAdmin').addEventListener('click', () => {
+      session.classId = null;
+      showView('viewAdmin');
+      renderAdmin();
+    });
+
+    document.getElementById('btnEditTeacherName').addEventListener('click', () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      document.getElementById('gateClassTitle').textContent = `ថ្នាក់ទី ${cls.name}`;
+      document.getElementById('teacherKhmerInput').value = cls.teacher || '';
+      document.getElementById('teacherGateError').classList.add('hidden');
+      showView('viewTeacherGate');
+    });
+
+    function renderClassView() {
+      const cls = getActiveClass();
+      if (!cls) return logout();
+
+      document.getElementById('btnBackToAdmin').classList.toggle('hidden', session.role !== 'admin');
+      document.getElementById('classViewTitle').textContent = `ថ្នាក់ទី ${cls.name} (${cls.grade})`;
+      document.getElementById('classViewTeacher').textContent = cls.teacher || 'មិនទាន់បញ្ចូល';
+
+      const total = cls.students.length;
+      const male = cls.students.filter(s => s.gender === 'ប្រុស').length;
+      const female = cls.students.filter(s => s.gender === 'ស្រី').length;
+      const eq = cls.students.filter(isEquity).length;
+      const eqF = cls.students.filter(s => isEquity(s) && s.gender === 'ស្រី').length;
+
+      document.getElementById('clsKpiTotal').textContent = total;
+      document.getElementById('clsKpiMale').textContent = male;
+      document.getElementById('clsKpiFemale').textContent = female;
+      document.getElementById('clsKpiEq').textContent = eq;
+      document.getElementById('clsKpiEqF').textContent = eqF;
+      document.getElementById('hdrClsTotal').textContent = total;
+      document.getElementById('hdrClsFemale').textContent = female;
+
+      const q = document.getElementById('classSearchInput').value.trim().toLowerCase();
+      const gf = document.getElementById('classGenderFilter').value;
+      const filtered = cls.students.filter(s => {
+        if (gf && s.gender !== gf) return false;
+        if (!q) return true;
+        return [s.name, s.village, s.commune, s.father, s.mother, s.fatherPhone, s.motherPhone, s.cardNo].join(' ').toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById('classRosterBody');
+      document.getElementById('classEmptyStudents').classList.toggle('hidden', filtered.length > 0);
+      tbody.innerHTML = filtered.map((s, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-2 py-2.5 text-center font-ui text-slate-500">${idx + 1}</td>
+          <td class="px-2 py-2.5 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+          <td class="px-2 py-2.5 text-center">${escapeHtml(s.gender)}</td>
+          <td class="px-2 py-2.5 text-center">${escapeHtml(s.dob || '—')}</td>
+          <td class="px-2 py-2.5 text-slate-600">${escapeHtml([s.village, s.commune, s.district, s.province].filter(Boolean).join(', ') || '—')}</td>
+          <td class="px-2 py-2.5 text-slate-700">${escapeHtml([s.father, s.fatherJob, s.fatherPhone].filter(Boolean).join(' • ') || '—')}</td>
+          <td class="px-2 py-2.5 text-slate-700">${escapeHtml([s.mother, s.motherJob, s.motherPhone].filter(Boolean).join(' • ') || '—')}</td>
+          <td class="px-2 py-2.5 text-center">
+            ${isEquity(s) ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">${escapeHtml(s.equity)}</span>${s.cardNo ? `<div class="text-[10px] text-slate-500">${escapeHtml(s.cardNo)}</div>` : ''}` : '—'}
+          </td>
+          <td class="px-2 py-2.5 text-right whitespace-nowrap space-x-1">
+            <button data-edit-st="${s.id}" class="px-2 py-1 rounded border border-slate-300 hover:bg-slate-100">Edit</button>
+            <button data-del-st="${s.id}" class="px-2 py-1 rounded border border-red-200 text-red-600 hover:bg-red-50">Del</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Toggle Form vs Sheet UI
+      const isSheet = teacherMode === 'sheet';
+      document.getElementById('classFormContainer').classList.toggle('hidden', isSheet);
+      document.getElementById('classSheetContainer').classList.toggle('hidden', !isSheet);
+      document.getElementById('btnModeForm').className = isSheet
+        ? 'px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition'
+        : 'px-3 py-1.5 rounded-md text-xs font-bold bg-[#1b365d] text-white transition';
+      document.getElementById('btnModeSheet').className = isSheet
+        ? 'px-3 py-1.5 rounded-md text-xs font-bold bg-[#1b365d] text-white transition'
+        : 'px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      if (isSheet) renderClassSheet(cls, filtered);
+    }
+
+    function updateClassKpisOnly(cls) {
+      const total = cls.students.length;
+      const male = cls.students.filter(s => s.gender === 'ប្រុស').length;
+      const female = cls.students.filter(s => s.gender === 'ស្រី').length;
+      const eq = cls.students.filter(isEquity).length;
+      const eqF = cls.students.filter(s => isEquity(s) && s.gender === 'ស្រី').length;
+      document.getElementById('clsKpiTotal').textContent = total;
+      document.getElementById('clsKpiMale').textContent = male;
+      document.getElementById('clsKpiFemale').textContent = female;
+      document.getElementById('clsKpiEq').textContent = eq;
+      document.getElementById('clsKpiEqF').textContent = eqF;
+      document.getElementById('hdrClsTotal').textContent = total;
+      document.getElementById('hdrClsFemale').textContent = female;
+    }
+
+    const REQUIRED_FIELDS = ['name', 'gender', 'dob', 'village', 'commune', 'district', 'province', 'father', 'fatherJob', 'mother', 'motherJob'];
+
+    function countMissingRequired(cls) {
+      let missingCells = 0;
+      let missingGender = 0;
+      let incompleteRows = 0;
+      cls.students.forEach(s => {
+        let rowMiss = 0;
+        REQUIRED_FIELDS.forEach(f => {
+          const val = String(s[f] || '').trim();
+          if (!val) {
+            missingCells++;
+            rowMiss++;
+            if (f === 'gender') missingGender++;
+          }
+        });
+        if (rowMiss > 0) incompleteRows++;
+      });
+      return { missingCells, missingGender, incompleteRows };
+    }
+
+    function updateSheetMissingBadge(cls) {
+      const badge = document.getElementById('sheetMissingBadge');
+      if (!badge) return;
+      const { missingCells, missingGender } = countMissingRequired(cls);
+      if (missingCells > 0) {
+        badge.textContent = missingGender > 0
+          ? `ខ្វះ ${missingCells} ប្រអប់ (មិនទាន់រើសភេទ ${missingGender})`
+          : `ខ្វះ ${missingCells} ប្រអប់ចាំបាច់`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderClassSheet(cls, rows) {
+      const tbody = document.getElementById('classSheetBody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="18" class="p-6 text-center text-slate-400">No rows yet. Click <strong>"+ បន្ថែមជួរដេក (Add Row)"</strong> to start typing.</td></tr>`;
+        updateSheetMissingBadge(cls);
+        return;
+      }
+      const tdInput = (stId, field, val, placeholder = '') => {
+        const isReq = REQUIRED_FIELDS.includes(field);
+        const missingCls = isReq && !String(val || '').trim() ? ' cell-missing' : '';
+        return `<td><input type="text" class="sheet-input${missingCls}" data-st-id="${stId}" data-field="${field}" value="${escapeHtml(val || '')}" placeholder="${placeholder}" /></td>`;
+      };
+
+      tbody.innerHTML = rows.map((s, idx) => {
+        const genderMissing = !s.gender ? ' cell-missing' : '';
+        return `
+        <tr class="hover:bg-blue-50/40">
+          <td class="text-center font-ui text-slate-500 bg-slate-50">${idx + 1}</td>
+          ${tdInput(s.id, 'name', s.name, 'ឈ្មោះ *')}
+          <td>
+            <select class="sheet-input bg-white${genderMissing}" data-st-id="${s.id}" data-field="gender">
+              <option value="" ${!s.gender ? 'selected' : ''}>រើសភេទ</option>
+              <option value="ប្រុស" ${s.gender === 'ប្រុស' ? 'selected' : ''}>ប្រុស</option>
+              <option value="ស្រី" ${s.gender === 'ស្រី' ? 'selected' : ''}>ស្រី</option>
+            </select>
+          </td>
+          ${tdInput(s.id, 'dob', s.dob, 'DD/MM/YYYY *')}
+          ${tdInput(s.id, 'village', s.village, 'ភូមិ *')}
+          ${tdInput(s.id, 'commune', s.commune, 'ឃុំ *')}
+          ${tdInput(s.id, 'district', s.district, 'ស្រុក *')}
+          ${tdInput(s.id, 'province', s.province, 'ខេត្ត *')}
+          ${tdInput(s.id, 'father', s.father, 'ឪពុក *')}
+          ${tdInput(s.id, 'fatherJob', s.fatherJob, 'មុខរបរ *')}
+          ${tdInput(s.id, 'fatherPhone', s.fatherPhone, 'ទូរសព្ទ')}
+          ${tdInput(s.id, 'mother', s.mother, 'ម្តាយ *')}
+          ${tdInput(s.id, 'motherJob', s.motherJob, 'មុខរបរ *')}
+          ${tdInput(s.id, 'motherPhone', s.motherPhone, 'ទូរសព្ទ')}
+          <td>
+            <select class="sheet-input bg-white" data-st-id="${s.id}" data-field="equity">
+              <option value="" ${!s.equity ? 'selected' : ''}></option>
+              <option value="គ្មាន" ${s.equity === 'គ្មាន' ? 'selected' : ''}>គ្មាន</option>
+              <option value="មាន" ${s.equity === 'មាន' ? 'selected' : ''}>មាន</option>
+              <option value="មាន.ស" ${s.equity === 'មាន.ស' ? 'selected' : ''}>មាន.ស</option>
+            </select>
+          </td>
+          ${tdInput(s.id, 'cardType', s.cardType, 'ប្រភេទ')}
+          ${tdInput(s.id, 'cardNo', s.cardNo, 'លេខបណ្ណ')}
+          <td class="text-center bg-slate-50">
+            <button type="button" data-sheet-del="${s.id}" class="text-red-500 hover:text-red-700 font-bold px-2 py-1">&times;</button>
+          </td>
+        </tr>
+      `;
+      }).join('');
+      updateSheetMissingBadge(cls);
+    }
+
+    document.getElementById('btnModeForm').addEventListener('click', () => {
+      teacherMode = 'form';
+      renderClassView();
+    });
+    document.getElementById('btnModeSheet').addEventListener('click', () => {
+      teacherMode = 'sheet';
+      renderClassView();
+    });
+    document.getElementById('btnSheetValidate').addEventListener('click', () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const { missingCells, missingGender, incompleteRows } = countMissingRequired(cls);
+      if (missingCells === 0) {
+        toast('ទិន្នន័យគ្រប់គ្រាន់ទាំងអស់ (All required fields complete)!');
+      } else {
+        const gNote = missingGender > 0 ? ` — មិនទាន់រើសភេទ ${missingGender} ជួរ` : '';
+        toast(`សូមបំពេញប្រអប់ពណ៌ក្រហម៖ ខ្វះ ${missingCells} ប្រអប់ ក្នុង ${incompleteRows} ជួរ${gNote}`, 'error');
+      }
+    });
+    document.getElementById('btnSheetAddRow').addEventListener('click', () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const { missingCells, missingGender } = countMissingRequired(cls);
+      if (cls.students.length > 0 && missingCells > 0) {
+        toast(missingGender > 0
+          ? 'សូមរើសភេទ និងបំពេញប្រអប់ពណ៌ក្រហមមុននឹងបន្ថែមជួរថ្មី!'
+          : 'មានប្រអប់ចាំបាច់ (ពណ៌ក្រហម) មិនទាន់បានបំពេញ!', 'error');
+      }
+      cls.students.push({
+        id: uid('st'), name: '', gender: '', dob: '',
+        village: '', commune: '', district: '', province: '',
+        father: '', fatherJob: '', fatherPhone: '',
+        mother: '', motherJob: '', motherPhone: '',
+        equity: '', cardType: '', cardNo: ''
+      });
+      saveState();
+      renderClassView();
+      const inputs = document.querySelectorAll('#classSheetBody tr:last-child input[data-field="name"]');
+      if (inputs.length) inputs[0].focus();
+    });
+
+    document.getElementById('classSheetBody').addEventListener('input', e => {
+      const el = e.target.closest('[data-st-id][data-field]');
+      if (!el) return;
+      const cls = getActiveClass();
+      if (!cls) return;
+      const st = cls.students.find(x => x.id === el.dataset.stId);
+      if (!st) return;
+      const field = el.dataset.field;
+      const val = el.value.trim();
+      st[field] = val;
+      if (REQUIRED_FIELDS.includes(field)) {
+        el.classList.toggle('cell-missing', !val);
+      }
+      saveState();
+      scheduleStudentSync(cls.id, st);
+      updateClassKpisOnly(cls);
+      updateSheetMissingBadge(cls);
+    });
+
+    document.getElementById('classSheetBody').addEventListener('change', e => {
+      const el = e.target.closest('[data-st-id][data-field]');
+      if (!el) return;
+      const cls = getActiveClass();
+      if (!cls) return;
+      const st = cls.students.find(x => x.id === el.dataset.stId);
+      if (!st) return;
+      const field = el.dataset.field;
+      const val = el.value.trim();
+      st[field] = val;
+      if (REQUIRED_FIELDS.includes(field)) {
+        el.classList.toggle('cell-missing', !val);
+        if (field === 'gender' && !val) {
+          toast('សូមរើសភេទ (ប្រុស ឬ ស្រី)!', 'error');
+        }
+      }
+      saveState();
+      scheduleStudentSync(cls.id, st);
+      updateClassKpisOnly(cls);
+      updateSheetMissingBadge(cls);
+    });
+
+    document.getElementById('classSheetBody').addEventListener('click', e => {
+      const del = e.target.closest('[data-sheet-del]');
+      if (!del) return;
+      const cls = getActiveClass();
+      if (!cls) return;
+      const st = cls.students.find(x => x.id === del.dataset.sheetDel);
+      if (!st) return;
+      if (isCloud()) {
+        cloudRpc('rpc_delete_student', { p_code: session.code, p_class_id: cls.id, p_student_id: st.id, p_school_year: state.settings.schoolYear || '2026-2027' });
+      }
+      cls.students = cls.students.filter(x => x.id !== st.id);
+      addLog('Delete Student (Sheet)', `${cls.name}: ${st.name || '(blank row)'}`);
+      saveState();
+      renderClassView();
+    });
+    document.getElementById('classSearchInput').addEventListener('input', renderClassView);
+    document.getElementById('classGenderFilter').addEventListener('change', renderClassView);
+
+    // ========== ADD / EDIT STUDENT ==========
+    function openStudentModal(stId = null) {
+      const cls = getActiveClass();
+      if (!cls) return;
+      if (stId) {
+        const s = cls.students.find(x => x.id === stId);
+        if (!s) return;
+        document.getElementById('modalStudentTitle').textContent = 'កែប្រែព័ត៌មានសិស្ស (Edit Student)';
+        document.getElementById('editStudentId').value = s.id;
+        document.getElementById('stName').value = s.name || '';
+        document.getElementById('stGender').value = s.gender || '';
+        document.getElementById('stDob').value = s.dob || '';
+        document.getElementById('stVillage').value = s.village || '';
+        document.getElementById('stCommune').value = s.commune || '';
+        document.getElementById('stDistrict').value = s.district || '';
+        document.getElementById('stProvince').value = s.province || '';
+        document.getElementById('stFather').value = s.father || '';
+        document.getElementById('stFatherJob').value = s.fatherJob || '';
+        document.getElementById('stFatherPhone').value = s.fatherPhone || '';
+        document.getElementById('stMother').value = s.mother || '';
+        document.getElementById('stMotherJob').value = s.motherJob || '';
+        document.getElementById('stMotherPhone').value = s.motherPhone || '';
+        document.getElementById('stEquity').value = s.equity || 'គ្មាន';
+        document.getElementById('stCardType').value = s.cardType || '';
+        document.getElementById('stCardNo').value = s.cardNo || '';
+      } else {
+        document.getElementById('modalStudentTitle').textContent = 'បន្ថែមសិស្សថ្មី (Add Student)';
+        document.getElementById('editStudentId').value = '';
+        document.getElementById('studentForm').reset();
+        document.getElementById('stGender').value = '';
+      }
+      openModal('modalStudent');
+    }
+
+    document.getElementById('btnAddStudent').addEventListener('click', () => openStudentModal(null));
+    document.getElementById('studentForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const cls = getActiveClass();
+      if (!cls) return;
+      const stId = document.getElementById('editStudentId').value;
+      const record = {
+        id: stId || uid('st'),
+        name: document.getElementById('stName').value.trim(),
+        gender: document.getElementById('stGender').value,
+        dob: document.getElementById('stDob').value.trim(),
+        village: document.getElementById('stVillage').value.trim(),
+        commune: document.getElementById('stCommune').value.trim(),
+        district: document.getElementById('stDistrict').value.trim(),
+        province: document.getElementById('stProvince').value.trim(),
+        father: document.getElementById('stFather').value.trim(),
+        fatherJob: document.getElementById('stFatherJob').value.trim(),
+        fatherPhone: document.getElementById('stFatherPhone').value.trim(),
+        mother: document.getElementById('stMother').value.trim(),
+        motherJob: document.getElementById('stMotherJob').value.trim(),
+        motherPhone: document.getElementById('stMotherPhone').value.trim(),
+        equity: document.getElementById('stEquity').value,
+        cardType: document.getElementById('stCardType').value.trim(),
+        cardNo: document.getElementById('stCardNo').value.trim()
+      };
+      const missingFormField = REQUIRED_FIELDS.find(f => !String(record[f] || '').trim());
+      if (missingFormField) {
+        toast(missingFormField === 'gender'
+          ? 'សូមរើសភេទ (ប្រុស ឬ ស្រី) ជាមុនសិន!'
+          : 'សូមបំពេញប្រអប់ចាំបាច់ទាំងអស់ (លេខទូរសព្ទ និង ៣ ជួរឈរចុងក្រោយមិនបង្ខំទេ)!', 'error');
+        return;
+      }
+      if (stId) {
+        const i = cls.students.findIndex(x => x.id === stId);
+        if (i !== -1) cls.students[i] = record;
+        addLog('Edit Student', `${cls.name}: ${record.name}`);
+        toast('Updated ' + record.name);
+      } else {
+        cls.students.push(record);
+        addLog('Add Student', `${cls.name}: ${record.name}`);
+        toast('Added ' + record.name);
+      }
+      if (isCloud()) {
+        cloudRpc('rpc_upsert_student', {
+          p_code: session.code,
+          p_school_year: state.settings.schoolYear || '2026-2027',
+          p_class_id: cls.id,
+          p_student: record
+        });
+      }
+      saveState();
+      closeModal('modalStudent');
+      renderClassView();
+    });
+
+    document.getElementById('classRosterBody').addEventListener('click', e => {
+      const editBtn = e.target.closest('[data-edit-st]');
+      const delBtn = e.target.closest('[data-del-st]');
+      const cls = getActiveClass();
+      if (!cls) return;
+      if (editBtn) openStudentModal(editBtn.dataset.editSt);
+      if (delBtn) {
+        const st = cls.students.find(x => x.id === delBtn.dataset.delSt);
+        if (!st) return;
+        askConfirm('Delete Student?', `Remove "${st.name}" from class ${cls.name}?`, () => {
+          if (isCloud()) {
+            cloudRpc('rpc_delete_student', { p_code: session.code, p_class_id: cls.id, p_student_id: st.id, p_school_year: state.settings.schoolYear || '2026-2027' });
+          }
+          cls.students = cls.students.filter(x => x.id !== st.id);
+          addLog('Delete Student', `${cls.name}: ${st.name}`);
+          saveState();
+          renderClassView();
+          toast('Removed ' + st.name);
+        });
+      }
+    });
+
+    // ========== CSV EXPORT ==========
+    function downloadCsv(filename, rows) {
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function csvHeader() {
+      return ['ថ្នាក់','ល.រ','ឈ្មោះ','ភេទ','ថ្ងៃខែឆ្នាំកំណើត','ភូមិ','ឃុំ','ស្រុក','ខេត្ត','ឪពុក','មុខរបរឪពុក','ទូរសព្ទឪពុក','ម្តាយ','មុខរបរម្តាយ','ទូរសព្ទម្តាយ','បណ្ណក្រីក្រ','ប្រភេទបណ្ណ','លេខបណ្ណ'];
+    }
+    function stToRow(clsName, idx, s) {
+      return [clsName, idx + 1, s.name, s.gender, s.dob, s.village, s.commune, s.district, s.province, s.father, s.fatherJob, s.fatherPhone, s.mother, s.motherJob, s.motherPhone, s.equity, s.cardType, s.cardNo];
+    }
+
+    document.getElementById('btnExportClassCsv').addEventListener('click', () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      downloadCsv(`Class_${cls.name}.csv`, [csvHeader(), ...cls.students.map((s, i) => stToRow(cls.name, i, s))]);
+      toast('Exported Class ' + cls.name + ' CSV');
+    });
+
+    document.getElementById('btnExportSchoolCsv').addEventListener('click', () => {
+      const rows = [csvHeader()];
+      state.classes.forEach(c => c.students.forEach((s, i) => rows.push(stToRow(c.name, i, s))));
+      downloadCsv('Hun_Sen_Meanchey_All_Students.csv', rows);
+      toast('Exported All Students CSV');
+    });
+
+    // ========== OFFICIAL PRINT ROSTER (Single / Selected / All Classes) ==========
+    function buildClassPrintHtml(cls) {
+      const total = cls.students.length;
+      const female = cls.students.filter(s => s.gender === 'ស្រី').length;
+      const eq = cls.students.filter(isEquity).length;
+      const eqF = cls.students.filter(s => isEquity(s) && s.gender === 'ស្រី').length;
+      const bodyRows = cls.students.map((s, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="left">${escapeHtml(s.name)}</td>
+          <td>${escapeHtml(s.gender)}</td>
+          <td>${escapeHtml(s.dob)}</td>
+          <td>${escapeHtml(s.village)}</td>
+          <td>${escapeHtml(s.commune)}</td>
+          <td>${escapeHtml(s.district)}</td>
+          <td>${escapeHtml(s.province)}</td>
+          <td class="left">${escapeHtml(s.father)}</td>
+          <td>${escapeHtml(s.fatherJob)}</td>
+          <td>${escapeHtml(s.fatherPhone)}</td>
+          <td class="left">${escapeHtml(s.mother)}</td>
+          <td>${escapeHtml(s.motherJob)}</td>
+          <td>${escapeHtml(s.motherPhone)}</td>
+          <td>${escapeHtml(s.equity)}</td>
+          <td>${escapeHtml(s.cardType)}</td>
+          <td>${escapeHtml(s.cardNo)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="print-page-break">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;font-size:11px;">
+            <div>
+              <div>${escapeHtml(state.settings.dept)}</div>
+              <div class="font-moul" style="font-size:12px;">${escapeHtml(state.settings.school)}</div>
+              <div>គ្រូបន្ទុកថ្នាក់៖ <strong>${escapeHtml(cls.teacher || '—')}</strong> | ថ្នាក់ទី <strong>${escapeHtml(cls.name)}</strong></div>
+            </div>
+            <div style="text-align:center;">
+              <div class="font-moul" style="font-size:12px;">${escapeHtml(state.settings.kingdom)}</div>
+              <div class="font-moul" style="font-size:11px;">${escapeHtml(state.settings.motto)}</div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-bottom:8px;">
+            <div class="font-moul" style="font-size:13px;">បញ្ជីឈ្មោះសិស្សដើមឆ្នាំ</div>
+            <div style="font-size:11px;">${escapeHtml(state.settings.year)}</div>
+          </div>
+          <table class="print-table">
+            <colgroup>
+              <col style="width:3.2%" /><col style="width:10.5%" /><col style="width:4%" /><col style="width:6.8%" />
+              <col style="width:5.5%" /><col style="width:5.5%" /><col style="width:5.5%" /><col style="width:5.5%" />
+              <col style="width:8.5%" /><col style="width:5.8%" /><col style="width:6.8%" />
+              <col style="width:8.5%" /><col style="width:5.8%" /><col style="width:6.8%" />
+              <col style="width:4.8%" /><col style="width:5%" /><col style="width:6.5%" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th rowspan="2">ល.រ</th><th rowspan="2">ឈ្មោះ</th><th rowspan="2">ភេទ</th><th rowspan="2">ថ្ងៃខែឆ្នាំកំណើត</th>
+                <th colspan="4">ទីលំនៅបច្ចុប្បន្ន</th>
+                <th rowspan="2">ឪពុក</th><th rowspan="2">មុខរបរ</th><th rowspan="2">លេខទូរសព្ទ</th>
+                <th rowspan="2">ម្តាយ</th><th rowspan="2">មុខរបរ</th><th rowspan="2">លេខទូរសព្ទ</th>
+                <th rowspan="2">បណ្ណក្រីក្រ</th><th rowspan="2">ប្រភេទបណ្ណ</th><th rowspan="2">លេខបណ្ណ</th>
+              </tr>
+              <tr><th>ភូមិ</th><th>ឃុំ</th><th>ស្រុក</th><th>ខេត្ត</th></tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+          <div class="print-footer" style="display:flex;justify-content:space-between;margin-top:10px;font-size:10px;">
+            <div>
+              <div>សរុប៖ <strong>${total}</strong> នាក់</div>
+              <div>ស្រី៖ <strong>${female}</strong> នាក់</div>
+            </div>
+            <div style="text-align:center;">
+              <div>${escapeHtml(state.settings.lunar)}</div>
+              <div>${escapeHtml(state.settings.solar)}</div>
+              <div style="margin-top:6px;font-weight:bold;">នាយកសាលា</div>
+            </div>
+            <div>
+              <div><strong>មានបណ្ណក្រីក្រ</strong></div>
+              <div>សរុប៖ <strong>${eq}</strong> នាក់</div>
+              <div>ស្រី៖ <strong>${eqF}</strong> នាក់</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function printClassesList(classList) {
+      if (!classList.length) {
+        toast('Please select at least one class to print.', 'error');
+        return;
+      }
+      document.getElementById('printArea').innerHTML = classList.map(buildClassPrintHtml).join('');
+      toast('In the print window, choose "Save as PDF" (A4 Landscape).', 'info');
+      try {
+        window.print();
+      } catch (err) {
+        toast('Printing is blocked in preview. Open index.html directly or on GitHub Pages to Save as PDF.', 'error');
+      }
+    }
+
+    document.getElementById('btnPrintClass').addEventListener('click', () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const { missingCells, missingGender } = countMissingRequired(cls);
+      if (missingCells > 0) {
+        toast(missingGender > 0
+          ? 'សូមរើសភេទ និងបំពេញប្រអប់ពណ៌ក្រហមមុនពេលបោះពុម្ព!'
+          : 'មានប្រអប់ចាំបាច់ (ពណ៌ក្រហម) មិនទាន់បានបំពេញ!', 'error');
+        return;
+      }
+      printClassesList([cls]);
+    });
+
+    // ========== ADMIN SAVE / PRINT MODAL ==========
+    function openAdminExportModal() {
+      const list = document.getElementById('adminExportClassList');
+      if (state.classes.length === 0) {
+        list.innerHTML = `<p class="col-span-full text-slate-400 italic">No classes created yet.</p>`;
+      } else {
+        list.innerHTML = state.classes.map(c => `
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" class="export-class-cb accent-[#1b365d]" value="${c.id}" checked />
+            <span class="font-semibold text-slate-800">${escapeHtml(c.name)}</span>
+            <span class="text-[10px] text-slate-500 ml-auto">${c.students.length}</span>
+          </label>
+        `).join('');
+      }
+      openModal('modalAdminExport');
+    }
+
+    function getSelectedExportClasses() {
+      const ids = Array.from(document.querySelectorAll('.export-class-cb:checked')).map(cb => cb.value);
+      return state.classes.filter(c => ids.includes(c.id));
+    }
+
+    document.getElementById('btnAdminPrintMenu').addEventListener('click', openAdminExportModal);
+    document.getElementById('btnExportSelectAll').addEventListener('click', () => {
+      document.querySelectorAll('.export-class-cb').forEach(cb => cb.checked = true);
+    });
+    document.getElementById('btnExportClearAll').addEventListener('click', () => {
+      document.querySelectorAll('.export-class-cb').forEach(cb => cb.checked = false);
+    });
+    document.getElementById('btnExportSelectedCsv').addEventListener('click', () => {
+      const sel = getSelectedExportClasses();
+      if (!sel.length) return toast('Select at least one class.', 'error');
+      const rows = [csvHeader()];
+      sel.forEach(c => c.students.forEach((s, i) => rows.push(stToRow(c.name, i, s))));
+      downloadCsv(sel.length === 1 ? `Class_${sel[0].name}.csv` : 'Selected_Classes_Students.csv', rows);
+      toast(`Saved CSV for ${sel.length} class(es)`);
+    });
+    document.getElementById('btnExportAllCsvModal').addEventListener('click', () => {
+      if (!state.classes.length) return toast('No classes to export.', 'error');
+      const rows = [csvHeader()];
+      state.classes.forEach(c => c.students.forEach((s, i) => rows.push(stToRow(c.name, i, s))));
+      downloadCsv('Hun_Sen_Meanchey_All_Classes.csv', rows);
+      toast('Saved CSV for all classes');
+    });
+    document.getElementById('btnPrintSelectedClasses').addEventListener('click', () => {
+      const sel = getSelectedExportClasses();
+      closeModal('modalAdminExport');
+      printClassesList(sel);
+    });
+    document.getElementById('btnPrintAllClasses').addEventListener('click', () => {
+      if (!state.classes.length) return toast('No classes to print.', 'error');
+      closeModal('modalAdminExport');
+      printClassesList(state.classes);
+    });
+
+    document.getElementById('btnPdfSelectedClasses').addEventListener('click', () => {
+      const sel = getSelectedExportClasses();
+      if (!sel.length) return toast('Select at least one class.', 'error');
+      closeModal('modalAdminExport');
+      printClassesList(sel);
+    });
+
+    document.getElementById('btnPdfAllClasses').addEventListener('click', () => {
+      if (!state.classes.length) return toast('No classes to export.', 'error');
+      closeModal('modalAdminExport');
+      printClassesList(state.classes);
+    });
+
+    // ========== STYLED EXCEL (.XLSX) EXPORT VIA EXCELJS ==========
+    async function exportClassesExcel(classList, filename) {
+      if (!classList.length) return toast('Select at least one class.', 'error');
+      if (typeof ExcelJS === 'undefined') {
+        toast('Excel library failed to load. Check internet connection.', 'error');
+        return;
+      }
+
+      const wb = new ExcelJS.Workbook();
+      wb.creator = state.settings.school;
+      wb.created = new Date();
+
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF334155' } },
+        left: { style: 'thin', color: { argb: 'FF334155' } },
+        bottom: { style: 'thin', color: { argb: 'FF334155' } },
+        right: { style: 'thin', color: { argb: 'FF334155' } }
+      };
+      const khFont = 'Khmer OS Battambang';
+      const khMoul = 'Khmer OS Muol Light';
+
+      classList.forEach((cls, sheetIdx) => {
+        const safeName = String(cls.name || ('Class' + (sheetIdx + 1)))
+          .replace(/[\\/?*\[\]:]/g, '_').slice(0, 31) || ('Class' + (sheetIdx + 1));
+        const ws = wb.addWorksheet(safeName, {
+          views: [{ showGridLines: true }],
+          pageSetup: {
+            paperSize: 9,
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            horizontalCentered: true,
+            printTitlesRow: '7:8',
+            margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 }
+          }
+        });
+
+        ws.columns = [
+          { width: 5.5 }, { width: 20 }, { width: 7.5 }, { width: 13 },
+          { width: 12 },  { width: 12 }, { width: 12 },  { width: 12 },
+          { width: 17 },  { width: 11 }, { width: 13 },
+          { width: 17 },  { width: 11 }, { width: 13 },
+          { width: 10 },  { width: 10 }, { width: 13 }
+        ];
+
+        // Official Cambodian Header Block
+        ws.mergeCells('L1:Q1');
+        ws.getCell('L1').value = state.settings.kingdom;
+        ws.getCell('L1').font = { name: khMoul, size: 11, color: { argb: 'FF1B365D' } };
+        ws.getCell('L1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.mergeCells('A2:G2');
+        ws.getCell('A2').value = state.settings.dept;
+        ws.getCell('A2').font = { name: khFont, size: 10.5, bold: true };
+        ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.mergeCells('L2:Q2');
+        ws.getCell('L2').value = state.settings.motto;
+        ws.getCell('L2').font = { name: khMoul, size: 10.5, color: { argb: 'FF1B365D' } };
+        ws.getCell('L2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.mergeCells('A3:G3');
+        ws.getCell('A3').value = state.settings.school;
+        ws.getCell('A3').font = { name: khMoul, size: 11.5, color: { argb: 'FF1B365D' } };
+        ws.getCell('A3').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.mergeCells('A4:G4');
+        ws.getCell('A4').value = `ថ្នាក់ទី៖ ${cls.name}   |   គ្រូបន្ទុកថ្នាក់៖ ${cls.teacher || '—'}`;
+        ws.getCell('A4').font = { name: khFont, size: 10.5, bold: true };
+        ws.getCell('A4').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.mergeCells('A5:Q5');
+        ws.getCell('A5').value = `បញ្ជីឈ្មោះសិស្សដើមឆ្នាំ  •  ${state.settings.year}`;
+        ws.getCell('A5').font = { name: khMoul, size: 12, color: { argb: 'FF1B365D' } };
+        ws.getCell('A5').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(5).height = 24;
+
+        // 2-Row Styled Table Header (Rows 7 & 8)
+        ws.getRow(6).height = 8;
+        const merges = ['A7:A8','B7:B8','C7:C8','D7:D8','E7:H7','I7:I8','J7:J8','K7:K8','L7:L8','M7:M8','N7:N8','O7:O8','P7:P8','Q7:Q8'];
+        merges.forEach(m => ws.mergeCells(m));
+
+        const r7 = ws.getRow(7);
+        r7.values = ['ល.រ','ឈ្មោះ','ភេទ','ថ្ងៃខែឆ្នាំកំណើត','ទីលំនៅបច្ចុប្បន្ន','','','','ឪពុក','មុខរបរ','លេខទូរសព្ទ','ម្តាយ','មុខរបរ','លេខទូរសព្ទ','បណ្ណក្រីក្រ','ប្រភេទបណ្ណ','លេខបណ្ណ'];
+        ws.getCell('E8').value = 'ភូមិ';
+        ws.getCell('F8').value = 'ឃុំ';
+        ws.getCell('G8').value = 'ស្រុក';
+        ws.getCell('H8').value = 'ខេត្ត';
+
+        [7, 8].forEach(rn => {
+          ws.getRow(rn).height = 22;
+          for (let c = 1; c <= 17; c++) {
+            const cell = ws.getCell(rn, c);
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } };
+            cell.font = { name: khFont, size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+          }
+        });
+
+        // Student Data Rows with crisp borders & zebra striping
+        cls.students.forEach((st, idx) => {
+          const rn = 9 + idx;
+          const row = ws.getRow(rn);
+          row.values = [
+            idx + 1, st.name || '', st.gender || '', st.dob || '',
+            st.village || '', st.commune || '', st.district || '', st.province || '',
+            st.father || '', st.fatherJob || '', st.fatherPhone || '',
+            st.mother || '', st.motherJob || '', st.motherPhone || '',
+            st.equity || '', st.cardType || '', st.cardNo || ''
+          ];
+          row.height = 22;
+          const isEven = idx % 2 === 1;
+          for (let c = 1; c <= 17; c++) {
+            const cell = ws.getCell(rn, c);
+            cell.font = { name: khFont, size: 10, color: { argb: 'FF0F172A' } };
+            cell.alignment = { horizontal: [2, 9, 12].includes(c) ? 'left' : 'center', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+            if (isEven) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+          }
+        });
+
+        // Footer Summary
+        const fStart = 9 + cls.students.length + 1;
+        const total = cls.students.length;
+        const female = cls.students.filter(s => s.gender === 'ស្រី').length;
+        const eq = cls.students.filter(isEquity).length;
+        const eqF = cls.students.filter(s => isEquity(s) && s.gender === 'ស្រី').length;
+
+        ws.getCell(fStart, 2).value = 'សរុប៖';
+        ws.getCell(fStart, 3).value = `${total} នាក់`;
+        ws.getCell(fStart + 1, 2).value = 'ស្រី៖';
+        ws.getCell(fStart + 1, 3).value = `${female} នាក់`;
+
+        ws.mergeCells(fStart, 15, fStart, 17);
+        ws.getCell(fStart, 15).value = 'មានបណ្ណក្រីក្រ';
+        ws.getCell(fStart, 15).font = { name: khFont, size: 10, bold: true };
+        ws.getCell(fStart, 15).alignment = { horizontal: 'center' };
+        ws.getCell(fStart + 1, 15).value = 'សរុប៖';
+        ws.getCell(fStart + 1, 16).value = `${eq} នាក់`;
+        ws.getCell(fStart + 2, 15).value = 'ស្រី៖';
+        ws.getCell(fStart + 2, 16).value = `${eqF} នាក់`;
+
+        ws.mergeCells(fStart, 8, fStart, 13);
+        ws.getCell(fStart, 8).value = state.settings.lunar;
+        ws.getCell(fStart, 8).alignment = { horizontal: 'center' };
+        ws.mergeCells(fStart + 1, 8, fStart + 1, 13);
+        ws.getCell(fStart + 1, 8).value = state.settings.solar;
+        ws.getCell(fStart + 1, 8).alignment = { horizontal: 'center' };
+        ws.mergeCells(fStart + 2, 8, fStart + 2, 13);
+        ws.getCell(fStart + 2, 8).value = 'នាយកសាលា';
+        ws.getCell(fStart + 2, 8).alignment = { horizontal: 'center' };
+        ws.getCell(fStart + 2, 8).font = { name: khFont, size: 10.5, bold: true };
+
+        for (let r = fStart; r <= fStart + 2; r++) {
+          for (let c = 1; c <= 17; c++) {
+            const cell = ws.getCell(r, c);
+            if (!cell.font || !cell.font.name) cell.font = { name: khFont, size: 10 };
+          }
+        }
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      toast(`Saved Excel (${classList.length} class sheet${classList.length > 1 ? 's' : ''})`);
+    }
+
+    document.getElementById('btnExportSelectedXlsx').addEventListener('click', () => {
+      const sel = getSelectedExportClasses();
+      const fname = sel.length === 1 ? `Class_${sel[0].name}.xlsx` : 'Selected_Classes_Students.xlsx';
+      exportClassesExcel(sel, fname);
+    });
+    document.getElementById('btnExportAllXlsx').addEventListener('click', () => {
+      if (!state.classes.length) return toast('No classes to export.', 'error');
+      exportClassesExcel(state.classes, 'Hun_Sen_Meanchey_All_Classes.xlsx');
+    });
+
+    // ========== SIS SYSTEM EXCEL (.XLSX) EXPORT (matches Students (5).xlsx) ==========
+    function classNameToKhmerGrade(className) {
+      const m = String(className || '').match(/(\d{1,2})/);
+      if (!m) return '';
+      const map = { '7': 'ថ្នាក់ទី៧', '8': 'ថ្នាក់ទី៨', '9': 'ថ្នាក់ទី៩', '10': 'ថ្នាក់ទី១០', '11': 'ថ្នាក់ទី១១', '12': 'ថ្នាក់ទី១២' };
+      return map[m[1]] || ('ថ្នាក់ទី' + m[1]);
+    }
+
+    function splitKhmerName(fullName) {
+      const clean = String(fullName || '').trim().replace(/\s+/g, ' ');
+      if (!clean) return { surname: '', given: '' };
+      const idx = clean.indexOf(' ');
+      if (idx === -1) return { surname: clean, given: '' };
+      return { surname: clean.slice(0, idx), given: clean.slice(idx + 1).trim() };
+    }
+
+    function todayFormatted() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    async function exportClassesSisExcel(classList, filename) {
+      if (!classList.length) return toast('Select at least one class.', 'error');
+      if (typeof ExcelJS === 'undefined') {
+        toast('Excel library failed to load. Check internet connection.', 'error');
+        return;
+      }
+
+      const wb = new ExcelJS.Workbook();
+      wb.creator = state.settings.school;
+      wb.created = new Date();
+      const ws = wb.addWorksheet('សិស្ស', {
+        views: [{ showGridLines: true }],
+        pageSetup: {
+          paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+          printTitlesRow: '3:4',
+          margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 }
+        }
+      });
+
+      const khFont = 'Khmer OS Battambang';
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF334155' } },
+        left: { style: 'thin', color: { argb: 'FF334155' } },
+        bottom: { style: 'thin', color: { argb: 'FF334155' } },
+        right: { style: 'thin', color: { argb: 'FF334155' } }
+      };
+
+      // Row 1 notice
+      ws.mergeCells('A1:B1');
+      ws.getCell('A1').value = 'ប្រវត្តិរូបសិស្ស';
+      ws.getCell('A1').font = { name: khFont, size: 11, bold: true, color: { argb: 'FF1B365D' } };
+      ws.mergeCells('C1:G1');
+      ws.getCell('C1').value = 'ជួរឈរដែលមានពណ៌ក្រហមគឺត្រូវតែបំពេញ';
+      ws.getCell('C1').font = { name: khFont, size: 10, bold: true, color: { argb: 'FFFF0000' } };
+
+      // Row 3 group headers (exact SIS merges)
+      const groups = [
+        ['C3:P3', 'ព័ត៌មានមូលដ្ឋាន', 'FFDBEAFE'],
+        ['Q3:AH3', 'ព័ត៌មានផ្ទាល់ខ្លួន', 'FFE0E7FF'],
+        ['AI3:AM3', 'ទីកន្លែងកំណើត', 'FFFEF3C7'],
+        ['AN3:AR3', 'កន្លែងស្នាក់នៅបច្ចុប្បន្ន', 'FFDCFCE7'],
+        ['AS3:BJ3', 'ព័ត៌មានរបស់ឪពុកម្តាយ និងអាណាព្យាបាល', 'FFF3E8FF']
+      ];
+      ws.getRow(3).height = 22;
+      groups.forEach(([range, title, bg]) => {
+        ws.mergeCells(range);
+        const startCell = ws.getCell(range.split(':')[0]);
+        startCell.value = title;
+        startCell.font = { name: khFont, size: 10, bold: true, color: { argb: 'FF0F172A' } };
+        startCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        startCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+      });
+
+      // Row 4: Exact 62 SIS columns (A to BJ)
+      const sisHeaders = [
+        'ល.រ', 'អត្តលេខសិស្ស', 'នាមត្រកូល', 'ឈ្មោះ', 'នាមត្រកូល & ឈ្មោះជាឡាតាំង',
+        'កម្រិតថ្នាក់', 'ឈ្មោះថ្នាក់', 'ស្ថានភាពសិស្ស', 'ថ្ងៃកំណើត', 'ទីកន្លែងកំណើត',
+        'លេខទូរស័ព្ទ', 'ភេទ', 'ប្រភេទសិស្ស', 'ថ្ងៃចូលរួម', 'ឈ្មោះកម្មវិធីសិក្សា',
+        'ផ្ទេរប្រាក់កណ្តាលឆ្នាំ', 'អត្តសញ្ញាណប័ណ្ណសំបុត្រកំណើត', 'លេខសម្គាល់សិស្ស', 'តំបន់ / ដែន', 'សញ្ជាតិ',
+        'ជនជាតិ', 'សាសនា', 'ឯកសណ្ឋាន', 'ថ្លៃអាហារ', 'ថ្លៃសេវាឡានក្រុង',
+        'កំព្រា', 'ប្រភេទក្រីក្រ', 'ពិការ', 'សីលធម៌', 'ទំនាក់ទំនង',
+        'ទម្ងន់', 'កម្ពស់', 'ភាសាទី១', 'ភាសាទី១២',
+        'ក្រុង/ខេត្ត', 'ស្រុក', 'ឃុំ', 'ភូមិ', 'លេខផ្ទះ',
+        'ក្រុង/ខេត្ត', 'ស្រុក', 'ឃុំ', 'ភូមិ', 'លេខផ្ទះ',
+        'ឈ្មោះឪពុក', 'ថ្ងៃខែឆ្នាំកំណើត', 'មុខរបរឪពុក', 'ទូរស័ព្ទឪពុក', 'កន្លែងធ្វើការឪពុក', 'អ៊ីមែល ឪពុក',
+        'ឈ្មោះម្តាយ', 'ថ្ងៃខែឆ្នាំកំណើតរបស់ម្តាយ', 'មុខរបរម្តាយ', 'ទូរស័ព្ទម្តាយ', 'កន្លែងធ្វើការម្តាយ', 'អ៊ីម៉ែល ម្តាយ',
+        'ឈ្មោះអាណាព្យាបាល', 'ថ្ងៃខែឆ្នាំកំណើតអាណាព្យាបាល', 'មុខរបរអាណាព្យាបាល', 'ទូរស័ព្ទអាណាព្យាបាល', 'កន្លែងធ្វើការអាណាព្យាបាល', 'អ៊ីម៉ែល អាណាព្យាបាល'
+      ];
+      // Required columns in SIS red font (1-indexed: B=2, C=3, D=4, F=6, I=9, L=12, M=13, N=14)
+      const redCols = new Set([2, 3, 4, 6, 9, 12, 13, 14]);
+      const r4 = ws.getRow(4);
+      r4.values = sisHeaders;
+      r4.height = 28;
+      for (let c = 1; c <= 62; c++) {
+        const cell = ws.getCell(4, c);
+        cell.font = { name: khFont, size: 9.5, bold: true, color: { argb: redCols.has(c) ? 'FFFF0000' : 'FF0F172A' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        cell.numFmt = '@';
+        ws.getColumn(c).numFmt = '@';
+        ws.getColumn(c).width = [3, 4, 5, 45, 51, 57].includes(c) ? 17 : (c === 1 ? 6 : 13);
+      }
+
+      const joinDate = todayFormatted();
+      let rowNum = 5;
+      let seq = 1;
+      classList.forEach(cls => {
+        const gradeKh = classNameToKhmerGrade(cls.name);
+        cls.students.forEach(st => {
+          const { surname, given } = splitKhmerName(st.name);
+          const arr = new Array(62).fill('');
+          arr[0] = String(seq++);                  // A: ល.រ (text format)
+          arr[1] = '';                             // B: អត្តលេខសិស្ស (blank, assigned in SIS)
+          arr[2] = surname;                        // C: នាមត្រកូល
+          arr[3] = given;                          // D: ឈ្មោះ
+          arr[5] = gradeKh;                        // F: កម្រិតថ្នាក់ (7-12 Khmer format)
+          arr[6] = cls.name;                       // G: ឈ្មោះថ្នាក់
+          arr[8] = st.dob || '';                   // I: ថ្ងៃកំណើត
+          arr[11] = st.gender || '';               // L: ភេទ
+          arr[12] = 'សិស្សពេញម៉ោង';                // M: ប្រភេទសិស្ស (default)
+          arr[13] = joinDate;                      // N: ថ្ងៃចូលរួម (today's date)
+          arr[26] = isEquity(st) ? (st.cardType || '') : ''; // AA: ប្រភេទក្រីក្រ
+          arr[39] = st.province || '';             // AN: ក្រុង/ខេត្ត (Current Address)
+          arr[40] = st.district || '';             // AO: ស្រុក
+          arr[41] = st.commune || '';              // AP: ឃុំ
+          arr[42] = st.village || '';              // AQ: ភូមិ
+          arr[44] = st.father || '';               // AS: ឈ្មោះឪពុក
+          arr[46] = st.fatherJob || '';            // AU: មុខរបរឪពុក
+          arr[47] = st.fatherPhone || '';          // AV: ទូរស័ព្ទឪពុក
+          arr[50] = st.mother || '';               // AY: ឈ្មោះម្តាយ
+          arr[52] = st.motherJob || '';            // BA: មុខរបរម្តាយ
+          arr[53] = st.motherPhone || '';          // BB: ទូរស័ព្ទម្តាយ
+
+          const row = ws.getRow(rowNum);
+          row.values = arr;
+          row.height = 20;
+          for (let c = 1; c <= 62; c++) {
+            const cell = ws.getCell(rowNum, c);
+            cell.font = { name: khFont, size: 9.5 };
+            cell.alignment = { horizontal: [3, 4, 45, 51].includes(c) ? 'left' : 'center', vertical: 'middle' };
+            cell.numFmt = '@';
+            cell.value = String(cell.value == null ? '' : cell.value);
+          }
+          rowNum++;
+        });
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      toast(`Saved SIS Excel (${seq - 1} student${seq - 1 === 1 ? '' : 's'})`);
+    }
+
+    document.getElementById('btnExportClassSis').addEventListener('click', () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      exportClassesSisExcel([cls], 'students.xlsx');
+    });
+    document.getElementById('btnExportSelectedSis').addEventListener('click', () => {
+      const sel = getSelectedExportClasses();
+      exportClassesSisExcel(sel, 'students.xlsx');
+    });
+    document.getElementById('btnExportAllSis').addEventListener('click', () => {
+      if (!state.classes.length) return toast('No classes to export.', 'error');
+      exportClassesSisExcel(state.classes, 'students.xlsx');
+    });
+
+    // ========== MODAL CLOSE & CONFIRM ==========
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      closeModal('modalConfirm');
+      if (confirmCallback) { const fn = confirmCallback; confirmCallback = null; fn(); }
+    });
+
+    // Initialize
+    updateSyncBadges();
+    syncHeaderText();
+    showView('viewLogin');
+  </script>
+</body>
+</html>
