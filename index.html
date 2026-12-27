@@ -970,6 +970,11 @@
 
     const STORAGE_KEY = 'hsm_school_app_v1';
     const KHMER_REGEX = /[\u1780-\u17FF]/;
+    const ARABIC_ONLY_FIELDS = ['dob', 'fatherPhone', 'motherPhone'];
+
+    function khmerToArabicDigits(str) {
+      return String(str == null ? '' : str).replace(/[០-៩]/g, ch => String(ch.charCodeAt(0) - 0x17E0));
+    }
 
     const DEFAULT_STATE = {
       settings: {
@@ -2193,7 +2198,14 @@
       const st = cls.students.find(x => x.id === el.dataset.stId);
       if (!st) return;
       const field = el.dataset.field;
-      const val = el.value.trim();
+      let val = el.value.trim();
+      if (ARABIC_ONLY_FIELDS.includes(field)) {
+        const converted = khmerToArabicDigits(val);
+        if (converted !== val) {
+          val = converted;
+          el.value = converted;
+        }
+      }
       st[field] = val;
       if (REQUIRED_FIELDS.includes(field)) {
         el.classList.toggle('cell-missing', !val);
@@ -2259,6 +2271,13 @@
       openModal('modalStudent');
     }
 
+    ['stDob', 'stFatherPhone', 'stMotherPhone'].forEach(id => {
+      document.getElementById(id).addEventListener('blur', e => {
+        const converted = khmerToArabicDigits(e.target.value);
+        if (converted !== e.target.value) e.target.value = converted;
+      });
+    });
+
     document.getElementById('btnAddStudent').addEventListener('click', () => openStudentModal(null));
     document.getElementById('studentForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -2269,17 +2288,17 @@
         id: stId || uid('st'),
         name: document.getElementById('stName').value.trim(),
         gender: document.getElementById('stGender').value,
-        dob: document.getElementById('stDob').value.trim(),
+        dob: khmerToArabicDigits(document.getElementById('stDob').value.trim()),
         village: document.getElementById('stVillage').value.trim(),
         commune: document.getElementById('stCommune').value.trim(),
         district: document.getElementById('stDistrict').value.trim(),
         province: document.getElementById('stProvince').value.trim(),
         father: document.getElementById('stFather').value.trim(),
         fatherJob: document.getElementById('stFatherJob').value.trim(),
-        fatherPhone: document.getElementById('stFatherPhone').value.trim(),
+        fatherPhone: khmerToArabicDigits(document.getElementById('stFatherPhone').value.trim()),
         mother: document.getElementById('stMother').value.trim(),
         motherJob: document.getElementById('stMotherJob').value.trim(),
-        motherPhone: document.getElementById('stMotherPhone').value.trim(),
+        motherPhone: khmerToArabicDigits(document.getElementById('stMotherPhone').value.trim()),
         equity: document.getElementById('stEquity').value,
         cardType: document.getElementById('stCardType').value.trim(),
         cardNo: document.getElementById('stCardNo').value.trim()
