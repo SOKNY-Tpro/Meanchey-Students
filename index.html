@@ -194,6 +194,9 @@
               <option value="__NEW__" class="text-slate-900">+ Add Year...</option>
             </select>
             <span id="syncStatusAdmin" class="px-2 py-1 rounded-full bg-white/15 text-[10px] font-semibold text-blue-100">Local Mode</span>
+            <button type="button" id="btnAdminSync" title="Sync latest data from Supabase" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+              ↻ Sync
+            </button>
             <button id="btnAdminPrintMenu" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
               Save / Print Classes
             </button>
@@ -519,6 +522,9 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span id="classStatusBadge" class="px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/25 text-emerald-100 border border-emerald-300/40 uppercase">Open</span>
+            <button type="button" id="btnClassSync" title="Sync latest data from Supabase" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+              ↻ Sync
+            </button>
             <button id="btnTeacherSubmit" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">
               បញ្ជូន (Submit)
             </button>
@@ -1955,7 +1961,9 @@
       document.getElementById('btnAddStudent').classList.toggle('hidden', isLockedForTeacher);
       document.getElementById('btnSheetAddRow').classList.toggle('hidden', isLockedForTeacher);
       document.getElementById('btnEditTeacherName').classList.toggle('hidden', isLockedForTeacher);
-      document.getElementById('btnTeacherSubmit').classList.toggle('hidden', !(session.role === 'teacher' && (cls.status || 'open') === 'open'));
+      const submitBtn = document.getElementById('btnTeacherSubmit');
+      submitBtn.classList.toggle('hidden', !(session.role === 'teacher' && cls.status !== 'locked'));
+      submitBtn.textContent = cls.status === 'submitted' ? 'បញ្ជូនម្តងទៀត (Re-submit)' : 'បញ្ជូន (Submit)';
       const sbEl = document.getElementById('classStatusBadge');
       sbEl.textContent = (cls.status || 'open').toUpperCase();
       sbEl.className = cls.status === 'locked'
@@ -2336,7 +2344,7 @@
     document.getElementById('btnTeacherSubmit').addEventListener('click', () => {
       const cls = getActiveClass();
       if (!cls) return;
-      askConfirm('Submit Class ' + cls.name + '?', 'Mark this class as Submitted so the Admin knows your roster is ready?', async () => {
+      askConfirm('Submit Class ' + cls.name + '?', 'Notify Admin that your latest updates are saved? You can still edit and re-submit anytime until Admin locks this class.', async () => {
         cls.status = 'submitted';
         if (isCloud()) {
           await cloudRpc('rpc_set_class_status', {
@@ -2951,6 +2959,60 @@
     });
 
     // Initialize
+    let isSyncing = false;
+    function isAnyModalOpen() {
+      return Array.from(document.querySelectorAll('.modal-backdrop')).some(m => !m.classList.contains('hidden'));
+    }
+
+    async function syncFromCloud(showFeedback = false) {
+      if (!isCloud() || !session.role || !session.code || isSyncing) {
+        if (showFeedback && !isCloud()) toast('Running in Local Mode (no cloud sync).', 'info');
+        return;
+      }
+      // Avoid interrupting teacher while editing a modal or actively typing inside Sheet View
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      if (!showFeedback && (isAnyModalOpen() || (teacherMode === 'sheet' && ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeTag)))) {
+        return;
+      }
+      isSyncing = true;
+      try {
+        const res = await cloudRpc('rpc_login', { p_access_code: session.code, p_school_year: state.settings.schoolYear || null });
+        if (!res || res.error) return;
+        if (res.settings) state.settings = Object.assign({}, state.settings, res.settings);
+        if (session.role === 'admin' && res.role === 'admin') {
+          state.classes = res.classes || [];
+          state.logs = res.logs || [];
+          state.availableYears = res.availableYears || [state.settings.schoolYear || '2026-2027'];
+          saveState();
+          if (!document.getElementById('viewAdmin').classList.contains('hidden')) {
+            renderAdmin();
+            if (!document.getElementById('adminTab-search').classList.contains('hidden')) renderGlobalSearch();
+            if (!document.getElementById('adminTab-logs').classList.contains('hidden')) renderLogs();
+          } else if (!document.getElementById('viewClass').classList.contains('hidden')) {
+            renderClassView();
+          }
+        } else if (session.role === 'teacher' && res.role === 'teacher' && res.class) {
+          state.classes = [res.class];
+          session.classId = res.class.id;
+          saveState();
+          if (!document.getElementById('viewClass').classList.contains('hidden')) {
+            renderClassView();
+          }
+        }
+        if (showFeedback) toast('Synced latest data from Supabase!');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    document.getElementById('btnAdminSync').addEventListener('click', () => syncFromCloud(true));
+    document.getElementById('btnClassSync').addEventListener('click', () => syncFromCloud(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && session.role && isCloud()) {
+        syncFromCloud(false);
+      }
+    });
+
     updateSyncBadges();
     syncHeaderText();
     showView('viewLogin');
