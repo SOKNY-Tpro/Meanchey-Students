@@ -26,7 +26,7 @@
       html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
       #appRoot, #toastContainer, .modal-backdrop { display: none !important; }
       #printArea { display: block !important; width: 100% !important; padding: 0 !important; }
-      @page { size: A4 landscape; margin: 0.5cm; }
+      /* @page orientation controlled by #dynamicPageStyle */
       .print-table {
         width: 100% !important;
         table-layout: fixed;
@@ -53,6 +53,49 @@
       .print-footer { break-inside: avoid; page-break-inside: avoid; }
       .print-page-break { page-break-after: always; break-after: page; }
       .print-page-break:last-child { page-break-after: auto; break-after: auto; }
+      .invite-sheet {
+        width: 100%;
+        height: 29.6cm;
+        padding: 1cm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        page-break-after: always;
+        break-after: page;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .invite-sheet:last-child { page-break-after: auto; break-after: auto; }
+      .invite-card {
+        height: 13.2cm;
+        padding: 8px 10px;
+        box-sizing: border-box;
+        font-size: 11.5px;
+        line-height: 1.9;
+        color: #0f172a;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+      }
+      .invite-cut {
+        border-top: 1px dashed #cbd5e1;
+        margin: 2px 0;
+        text-align: center;
+        font-size: 9px;
+        color: #94a3b8;
+        line-height: 1;
+      }
+      .dot-fill {
+        display: inline-block;
+        border-bottom: 1px dashed #94a3b8;
+        padding: 0 6px;
+        text-align: center;
+        font-family: 'Khmer OS Siemreap', 'Battambang', sans-serif;
+        font-size: 11pt;
+        font-weight: 400;
+        line-height: 1.15;
+        vertical-align: baseline;
+      }
     }
     .sheet-input {
       width: 100%;
@@ -84,6 +127,7 @@
       border-color: #dc2626 !important;
     }
   </style>
+  <style id="dynamicPageStyle">@page { size: A4 landscape; margin: 0.5cm; }</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -196,6 +240,9 @@
             <span id="syncStatusAdmin" class="px-2 py-1 rounded-full bg-white/15 text-[10px] font-semibold text-blue-100">Local Mode</span>
             <button type="button" id="btnAdminSync" title="Sync latest data from Supabase" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
               ↻ Sync
+            </button>
+            <button type="button" id="btnAdminImportExcel" class="px-3 py-1.5 rounded-lg bg-emerald-500/85 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+              Import Excel
             </button>
             <button id="btnAdminPrintMenu" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
               Save / Print Classes
@@ -531,8 +578,14 @@
             <button id="btnAddStudent" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-300">
               + បន្ថែមសិស្ស (Add)
             </button>
+            <button type="button" id="btnTeacherInvite" class="hidden px-3 py-1.5 rounded-lg bg-purple-500/85 hover:bg-purple-500 text-white text-xs font-semibold">
+              លិខិតអញ្ជើញ
+            </button>
             <button id="btnPrintClass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium">
               បោះពុម្ព (Print)
+            </button>
+            <button type="button" id="btnTeacherImportExcel" class="px-3 py-1.5 rounded-lg bg-emerald-500/85 hover:bg-emerald-500 text-white text-xs font-semibold">
+              Import
             </button>
             <button id="btnExportClassSis" class="px-3 py-1.5 rounded-lg bg-sky-500/85 hover:bg-sky-500 text-white text-xs font-semibold">
               SIS .xlsx
@@ -939,6 +992,114 @@
         <button data-close-modal="modalDuplicates" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <div id="duplicatesModalBody" class="p-5 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Excel Import Modal (Admin: all class sheets | Teacher: own class only) -->
+  <div id="modalImportExcel" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="navy-gradient text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <h3 id="modalImportTitle" class="font-bold text-sm">នាំចូលទិន្នន័យពី Excel (.xlsx)</h3>
+        <button data-close-modal="modalImportExcel" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div id="importRoleHint" class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900"></div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="px-4 py-2 rounded-xl navy-gradient text-white font-bold cursor-pointer hover:opacity-95">
+            ជ្រើសរើសឯកសារ .xlsx (Choose Excel File)
+            <input id="importExcelFileInput" type="file" accept=".xlsx" class="hidden" />
+          </label>
+          <select id="importModeSelect" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+            <option value="replace">ជំនួសទិន្នន័យចាស់ (Replace class list)</option>
+            <option value="append">បន្ថែមលើទិន្នន័យចាស់ (Append to existing)</option>
+          </select>
+        </div>
+
+        <div id="importPreviewBox" class="hidden space-y-2">
+          <p class="font-bold text-slate-700">Preview (<span id="importSummaryText"></span>):</p>
+          <div id="importPreviewList" class="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <div id="importProgressText" class="hidden text-center font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2"></div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" data-close-modal="modalImportExcel" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700">បោះបង់</button>
+          <button type="button" id="btnConfirmImport" disabled class="px-5 py-2 rounded-lg bg-emerald-700 text-white font-bold disabled:opacity-40 hover:bg-emerald-800">
+            នាំចូលទិន្នន័យ (Import Now)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher-Only Parent Invitation Letter Modal (2 Students / Page) -->
+  <div id="modalInviteLetter" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="navy-gradient text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-sm">បង្កើតលិខិតអញ្ជើញអាណាព្យាបាល (២ សិស្ស / ១ ទំព័រ)</h3>
+        <button data-close-modal="modalInviteLetter" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="inviteLetterForm" class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">១. លេខ (Manual Number)</label>
+            <input id="invNo" type="text" placeholder="ឧ. 001 ឬ 01/២៧" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">៤. ថ្នាក់ទី «...» (Auto from login)</label>
+            <input id="invClassAuto" type="text" readonly class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 font-bold text-[#1b365d]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">៥. កាលបរិច្ឆេទប្រជុំ (Meeting Date)</label>
+            <input id="invMeetDate" type="text" required placeholder="ឧ. ថ្ងៃពុធ ទី១៥ ខែមករា ឆ្នាំ២០២៧" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">៦. វេលាម៉ោង (Meeting Time)</label>
+            <input id="invMeetTime" type="text" required placeholder="ឧ. 8:30 នាទីព្រឹក" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">៧. កាលបរិច្ឆេទចន្ទគតិ (Lunar Date)</label>
+          <input id="invLunarDate" type="text" required placeholder="ឧ. ថ្ងៃអង្គារ ១២កើត ខែបុស្ស ឆ្នាំមមី អដ្ឋស័ក ពុទ្ធសករាជ ២៥៧០" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">៨. ទីកន្លែង (Default: មានជ័យ)</label>
+            <input id="invPlace" type="text" value="មានជ័យ" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-700 mb-1">ថ្ងៃទី... (Solar Date)</label>
+            <input id="invSolarDate" type="text" required placeholder="ឧ. ១៦ ខែមករា ឆ្នាំ២០២៧" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-semibold text-slate-700">៣. ជ្រើសរើសសិស្ស (Select Students — ២ នាក់/ទំព័រ)</label>
+            <div class="space-x-2">
+              <button type="button" id="btnInvSelectAll" class="text-blue-700 hover:underline font-semibold">Select All</button>
+              <button type="button" id="btnInvClearAll" class="text-slate-500 hover:underline">Clear</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 bg-amber-50 border border-amber-200 rounded-lg p-2">
+            <strong>២. លោក/លោកស្រី៖</strong> ប្រើឈ្មោះ<strong>ឪពុក</strong>ជាលំនាំដើម។ ប្រសិនបើឈ្មោះឪពុកទទេ ឬមានពាក្យ <strong>«ស្លាប់»</strong> ប្រព័ន្ធនឹងប្រើឈ្មោះ<strong>ម្តាយ</strong>ដោយស្វ័យប្រវត្តិ។
+          </p>
+          <div id="invStudentList" class="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-52 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" data-close-modal="modalInviteLetter" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700">បោះបង់</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-purple-700 text-white font-bold hover:bg-purple-800">
+            បោះពុម្ព / រក្សាទុក PDF (2/Page)
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1640,29 +1801,98 @@
       toast(`Promoted ${src.name} → ${newName} (${targetYear}) • Code: ${newCode}`);
     });
 
+    const FIELD_META = {
+      name:        { label: 'ឈ្មោះ', inputId: 'stName' },
+      gender:      { label: 'ភេទ', inputId: 'stGender' },
+      dob:         { label: 'ថ្ងៃកំណើត', inputId: 'stDob' },
+      village:     { label: 'ភូមិ', inputId: 'stVillage' },
+      commune:     { label: 'ឃុំ', inputId: 'stCommune' },
+      district:    { label: 'ស្រុក', inputId: 'stDistrict' },
+      province:    { label: 'ខេត្ត', inputId: 'stProvince' },
+      father:      { label: 'ឈ្មោះឪពុក', inputId: 'stFather' },
+      fatherJob:   { label: 'មុខរបរឪពុក', inputId: 'stFatherJob' },
+      mother:      { label: 'ឈ្មោះម្តាយ', inputId: 'stMother' },
+      motherJob:   { label: 'មុខរបរម្តាយ', inputId: 'stMotherJob' }
+    };
+
+    function getStudentIssues(st) {
+      const issues = [];
+      REQUIRED_FIELDS.forEach(f => {
+        if (!String(st[f] || '').trim()) {
+          issues.push({ field: f, label: FIELD_META[f].label });
+        }
+      });
+      const nm = String(st.name || '').trim();
+      if (nm && !nm.includes(' ')) {
+        issues.push({ field: 'name', label: 'ឈ្មោះមានតែ ១ ពាក្យ (No space)' });
+      }
+      return issues;
+    }
+
+    function jumpToStudentField(classId, studentId, field) {
+      closeModal('modalDuplicates');
+      session.classId = classId;
+      teacherMode = 'form';
+      showView('viewClass');
+      renderClassView();
+      openStudentModal(studentId);
+      const inputId = (FIELD_META[field] && FIELD_META[field].inputId) || 'stName';
+      const el = document.getElementById(inputId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('ring-2', 'ring-red-500', 'bg-red-50');
+        el.focus();
+        setTimeout(() => {
+          el.classList.remove('ring-2', 'ring-red-500', 'bg-red-50');
+        }, 3000);
+      }
+    }
+
     document.getElementById('btnViewDuplicates').addEventListener('click', () => {
       const dups = findDuplicates();
       const sisList = [];
-      state.classes.forEach(c => c.students.forEach(st => { if (hasSisIssue(st)) sisList.push({ cls: c, st }); }));
+      state.classes.forEach(c => c.students.forEach(st => {
+        const issues = getStudentIssues(st);
+        if (issues.length > 0) sisList.push({ cls: c, st, issues });
+      }));
       const body = document.getElementById('duplicatesModalBody');
       body.innerHTML = `
         <div>
           <h4 class="font-bold text-[#1b365d] mb-2">Duplicate Students (Same Name &amp; DOB): ${dups.length}</h4>
           ${dups.length === 0 ? '<p class="text-emerald-700 bg-emerald-50 p-2.5 rounded-lg">No duplicates found.</p>' :
-            `<div class="space-y-1.5">${dups.map(d => `<div class="p-2 rounded-lg bg-red-50 border border-red-200">
-              <strong>${escapeHtml(d.second.st.name)}</strong> (${escapeHtml(d.second.st.dob || 'no DOB')}) — found in <strong>${escapeHtml(d.first.cls.name)}</strong> &amp; <strong>${escapeHtml(d.second.cls.name)}</strong>
+            `<div class="space-y-1.5">${dups.map(d => `<div class="p-2.5 rounded-lg bg-red-50 border border-red-200 flex flex-wrap items-center justify-between gap-2">
+              <span><strong>${escapeHtml(d.second.st.name)}</strong> (${escapeHtml(d.second.st.dob || 'no DOB')}) — found in <strong>${escapeHtml(d.first.cls.name)}</strong> &amp; <strong>${escapeHtml(d.second.cls.name)}</strong></span>
+              <span class="flex gap-1">
+                <button type="button" data-jump-cls="${d.first.cls.id}" data-jump-st="${d.first.st.id}" data-jump-field="name" class="px-2 py-0.5 rounded bg-white border border-red-300 text-red-700 font-semibold hover:bg-red-100">Open ${escapeHtml(d.first.cls.name)}</button>
+                <button type="button" data-jump-cls="${d.second.cls.id}" data-jump-st="${d.second.st.id}" data-jump-field="name" class="px-2 py-0.5 rounded bg-white border border-red-300 text-red-700 font-semibold hover:bg-red-100">Open ${escapeHtml(d.second.cls.name)}</button>
+              </span>
             </div>`).join('')}</div>`}
         </div>
         <div class="pt-2 border-t border-slate-100">
-          <h4 class="font-bold text-[#1b365d] mb-2">SIS Issues (Missing Required Data or 1-Word Name): ${sisList.length}</h4>
+          <h4 class="font-bold text-[#1b365d] mb-1">SIS Issues (Click a red field to jump &amp; fix): ${sisList.length}</h4>
           ${sisList.length === 0 ? '<p class="text-emerald-700 bg-emerald-50 p-2.5 rounded-lg">All students are ready for SIS export!</p>' :
-            `<div class="space-y-1 max-h-60 overflow-y-auto">${sisList.map(({ cls, st }) => `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 flex justify-between">
-              <span><strong>${escapeHtml(cls.name)}</strong> — ${escapeHtml(st.name || '(Blank Name)')}</span>
-              <span class="text-amber-800">${!String(st.name || '').trim().includes(' ') ? '1-Word Name' : 'Missing Fields'}</span>
+            `<div class="space-y-2 max-h-72 overflow-y-auto">${sisList.map(({ cls, st, issues }) => `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" data-jump-cls="${cls.id}" data-jump-st="${st.id}" data-jump-field="${issues[0].field}" class="text-left font-bold text-[#1b365d] hover:underline">
+                  ថ្នាក់ ${escapeHtml(cls.name)} — ${escapeHtml(st.name || '(Blank Name)')}
+                </button>
+                <span class="text-[10px] font-semibold text-amber-800">${issues.length} issue(s)</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${issues.map(iss => `<button type="button" data-jump-cls="${cls.id}" data-jump-st="${st.id}" data-jump-field="${iss.field}" class="px-2 py-0.5 rounded-md bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 text-[11px] font-semibold cursor-pointer">
+                  ខ្វះ៖ ${escapeHtml(iss.label)} →
+                </button>`).join('')}
+              </div>
             </div>`).join('')}</div>`}
         </div>
       `;
       openModal('modalDuplicates');
+    });
+
+    document.getElementById('duplicatesModalBody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-jump-cls][data-jump-st][data-jump-field]');
+      if (!btn) return;
+      jumpToStudentField(btn.dataset.jumpCls, btn.dataset.jumpSt, btn.dataset.jumpField);
     });
 
     // ========== CREATE / EDIT CLASS MODAL ==========
@@ -1955,10 +2185,12 @@
 
       const isLockedForTeacher = session.role === 'teacher' && cls.status === 'locked';
       document.getElementById('btnBackToAdmin').classList.toggle('hidden', session.role !== 'admin');
+      document.getElementById('btnTeacherInvite').classList.toggle('hidden', session.role !== 'teacher');
       document.getElementById('classViewTitle').textContent = `ថ្នាក់ទី ${cls.name} (${cls.grade})`;
       document.getElementById('classViewTeacher').textContent = cls.teacher || 'មិនទាន់បញ្ចូល';
       document.getElementById('classLockedBanner').classList.toggle('hidden', !isLockedForTeacher);
       document.getElementById('btnAddStudent').classList.toggle('hidden', isLockedForTeacher);
+      document.getElementById('btnTeacherImportExcel').classList.toggle('hidden', isLockedForTeacher);
       document.getElementById('btnSheetAddRow').classList.toggle('hidden', isLockedForTeacher);
       document.getElementById('btnEditTeacherName').classList.toggle('hidden', isLockedForTeacher);
       const submitBtn = document.getElementById('btnTeacherSubmit');
@@ -2503,6 +2735,8 @@
         toast('Please select at least one class to print.', 'error');
         return;
       }
+      document.body.classList.remove('print-invite');
+      document.getElementById('dynamicPageStyle').textContent = '@page { size: A4 landscape; margin: 0.5cm; }';
       document.getElementById('printArea').innerHTML = classList.map(buildClassPrintHtml).join('');
       toast('In the print window, choose "Save as PDF" (A4 Landscape).', 'info');
       try {
@@ -2947,6 +3181,420 @@
     document.getElementById('btnExportAllSis').addEventListener('click', () => {
       if (!state.classes.length) return toast('No classes to export.', 'error');
       exportClassesSisExcel(state.classes, 'students.xlsx');
+    });
+
+    // ========== EXCEL IMPORT (Admin: All class sheets | Teacher: Own class only) ==========
+    const CLASS_SHEET_REGEX = /^\d{1,2}[A-Za-z]+$/;
+    const FOOTER_SKIP_WORDS = ['សរុប', 'ស្រី', 'មានបណ្ណ', 'នាយកសាលា', 'ឈ្មោះ'];
+    let importContext = { mode: 'admin', parsed: [] }; // parsed: [{ sheetName, students }]
+
+    function cleanCellText(val) {
+      if (val == null) return '';
+      if (typeof val === 'object') {
+        if (val.result !== undefined) val = val.result;
+        else if (Array.isArray(val.richText)) val = val.richText.map(r => r.text).join('');
+        else if (val.text !== undefined) val = val.text;
+        else if (val instanceof Date) {
+          const dd = String(val.getUTCDate()).padStart(2, '0');
+          const mm = String(val.getUTCMonth() + 1).padStart(2, '0');
+          const yyyy = val.getUTCFullYear();
+          return `${dd}/${mm}/${yyyy}`;
+        } else {
+          return '';
+        }
+      }
+      return String(val).replace(/\u200B/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function cleanDobCell(val) {
+      if (val == null) return '';
+      if (val && typeof val === 'object' && val.result !== undefined) val = val.result;
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const dd = String(val.getUTCDate()).padStart(2, '0');
+        const mm = String(val.getUTCMonth() + 1).padStart(2, '0');
+        const yyyy = val.getUTCFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      }
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        const dd = String(d.getUTCDate()).padStart(2, '0');
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const yyyy = d.getUTCFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      }
+      return khmerToArabicDigits(cleanCellText(val));
+    }
+
+    function parseClassWorksheet(ws) {
+      const students = [];
+      let headerRow = 6;
+      // Locate header row containing ឈ្មោះ / ភេទ dynamically (works even if shifted)
+      for (let r = 1; r <= Math.min(15, ws.rowCount); r++) {
+        const b = cleanCellText(ws.getCell(r, 2).value);
+        const c = cleanCellText(ws.getCell(r, 3).value);
+        if (b.includes('ឈ្មោះ') || c.includes('ភេទ')) { headerRow = r; break; }
+      }
+      const startRow = headerRow + 2; // skips 2-row merged header (6 & 7)
+      for (let r = startRow; r <= Math.min(ws.rowCount, 300); r++) {
+        const name = cleanCellText(ws.getCell(r, 2).value);
+        if (!name) continue;
+        // Stop or skip footer rows (សរុប, ស្រី, មានបណ្ណ, នាយកសាលា)
+        if (FOOTER_SKIP_WORDS.some(w => name === w || name.startsWith(w + ' ') || name.startsWith(w + '៖'))) {
+          continue;
+        }
+        const rawGender = cleanCellText(ws.getCell(r, 3).value);
+        const gender = rawGender === 'ប្រុស' || rawGender === 'ស្រី' ? rawGender : '';
+        const rawEq = cleanCellText(ws.getCell(r, 15).value);
+        students.push({
+          id: uid('st'),
+          name,
+          gender,
+          dob: cleanDobCell(ws.getCell(r, 4).value),
+          village: cleanCellText(ws.getCell(r, 5).value),
+          commune: cleanCellText(ws.getCell(r, 6).value),
+          district: cleanCellText(ws.getCell(r, 7).value),
+          province: cleanCellText(ws.getCell(r, 8).value),
+          father: cleanCellText(ws.getCell(r, 9).value),
+          fatherJob: cleanCellText(ws.getCell(r, 10).value),
+          fatherPhone: khmerToArabicDigits(cleanCellText(ws.getCell(r, 11).value)),
+          mother: cleanCellText(ws.getCell(r, 12).value),
+          motherJob: cleanCellText(ws.getCell(r, 13).value),
+          motherPhone: khmerToArabicDigits(cleanCellText(ws.getCell(r, 14).value)),
+          equity: rawEq === 'មាន' || rawEq === 'មាន.ស' || rawEq === 'គ្មាន' ? rawEq : '',
+          cardType: cleanCellText(ws.getCell(r, 16).value),
+          cardNo: cleanCellText(ws.getCell(r, 17).value)
+        });
+      }
+      return students;
+    }
+
+    function openImportModal(mode) {
+      importContext = { mode, parsed: [] };
+      document.getElementById('importExcelFileInput').value = '';
+      document.getElementById('importPreviewBox').classList.add('hidden');
+      document.getElementById('importProgressText').classList.add('hidden');
+      document.getElementById('btnConfirmImport').disabled = true;
+
+      if (mode === 'admin') {
+        document.getElementById('modalImportTitle').textContent = 'Admin: Import All Classes (.xlsx)';
+        document.getElementById('importRoleHint').innerHTML =
+          'Reads <strong>only class-named sheets</strong> (e.g. <code>7A</code>, <code>8B</code>, <code>12C</code>) and ignores <code>Information</code>, <code>Total</code>, <code>List for all Classes</code>, and <code>Score Table</code>. New classes get an auto-generated teacher code.';
+      } else {
+        const cls = getActiveClass();
+        if (!cls) return;
+        document.getElementById('modalImportTitle').textContent = `Teacher: Import Class ${cls.name} (.xlsx)`;
+        document.getElementById('importRoleHint').innerHTML =
+          `Imports <strong>ONLY class ${escapeHtml(cls.name)}</strong>. You can upload a single-sheet Excel file for your class or the full school workbook (we automatically pick the <code>${escapeHtml(cls.name)}</code> tab).`;
+      }
+      openModal('modalImportExcel');
+    }
+
+    document.getElementById('btnAdminImportExcel').addEventListener('click', () => openImportModal('admin'));
+    document.getElementById('btnTeacherImportExcel').addEventListener('click', () => openImportModal('teacher'));
+
+    document.getElementById('importExcelFileInput').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof ExcelJS === 'undefined') return toast('Excel library failed to load.', 'error');
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(buf);
+
+        const parsed = [];
+        if (importContext.mode === 'admin') {
+          wb.worksheets.forEach(ws => {
+            const sname = ws.name.trim();
+            if (!CLASS_SHEET_REGEX.test(sname)) return;
+            const students = parseClassWorksheet(ws);
+            if (students.length > 0) parsed.push({ sheetName: sname, students });
+          });
+        } else {
+          const cls = getActiveClass();
+          if (!cls) return;
+          let targetWs = wb.worksheets.find(ws => ws.name.trim().toLowerCase() === cls.name.trim().toLowerCase());
+          if (!targetWs && wb.worksheets.length === 1) targetWs = wb.worksheets[0];
+          if (!targetWs) {
+            toast(`No sheet named "${cls.name}" found in this file.`, 'error');
+            return;
+          }
+          const students = parseClassWorksheet(targetWs);
+          if (students.length > 0) parsed.push({ sheetName: cls.name, students });
+        }
+
+        if (parsed.length === 0) {
+          toast('No valid class sheets or student rows found.', 'error');
+          document.getElementById('importPreviewBox').classList.add('hidden');
+          document.getElementById('btnConfirmImport').disabled = true;
+          return;
+        }
+
+        importContext.parsed = parsed;
+        const totalSt = parsed.reduce((acc, p) => acc + p.students.length, 0);
+        document.getElementById('importSummaryText').textContent = `${parsed.length} class sheet(s), ${totalSt} student(s)`;
+        document.getElementById('importPreviewList').innerHTML = parsed.map(p => {
+          const existing = state.classes.find(c => c.name.toLowerCase() === p.sheetName.toLowerCase());
+          const badge = existing
+            ? '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">Existing</span>'
+            : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">New Class</span>';
+          return `<div class="px-3 py-2 flex items-center justify-between">
+            <span class="font-bold text-[#1b365d]">ថ្នាក់ទី ${escapeHtml(p.sheetName)} ${badge}</span>
+            <span class="font-ui text-slate-600">${p.students.length} students</span>
+          </div>`;
+        }).join('');
+        document.getElementById('importPreviewBox').classList.remove('hidden');
+        document.getElementById('btnConfirmImport').disabled = false;
+      } catch (err) {
+        console.error(err);
+        toast('Could not read Excel file. Make sure it is a valid .xlsx file.', 'error');
+      }
+    });
+
+    document.getElementById('btnConfirmImport').addEventListener('click', async () => {
+      if (!importContext.parsed.length) return;
+      const mode = document.getElementById('importModeSelect').value; // 'replace' | 'append'
+      const btn = document.getElementById('btnConfirmImport');
+      const prog = document.getElementById('importProgressText');
+      btn.disabled = true;
+      prog.classList.remove('hidden');
+
+      let totalImported = 0;
+      const yr = state.settings.schoolYear || '2026-2027';
+
+      for (const item of importContext.parsed) {
+        prog.textContent = `Importing class ${item.sheetName} (${item.students.length} students)...`;
+        let cls = importContext.mode === 'teacher'
+          ? getActiveClass()
+          : state.classes.find(c => c.name.toLowerCase() === item.sheetName.toLowerCase());
+
+        if (!cls && importContext.mode === 'admin') {
+          const gNum = Number((item.sheetName.match(/\d+/) || [7])[0]);
+          cls = {
+            id: uid('cls'),
+            name: item.sheetName,
+            grade: gNum >= 10 ? '10-12' : '7-9',
+            code: generateCode(item.sheetName),
+            teacher: '',
+            status: 'open',
+            students: []
+          };
+          state.classes.push(cls);
+          if (isCloud()) {
+            await cloudRpc('rpc_admin_upsert_class', {
+              p_admin_code: session.code,
+              p_school_year: yr,
+              p_class: { id: cls.id, name: cls.name, grade: cls.grade, code: cls.code, teacher: '' }
+            });
+          }
+        }
+        if (!cls) continue;
+
+        if (mode === 'replace') {
+          if (isCloud()) {
+            for (const oldSt of cls.students) {
+              await cloudRpc('rpc_delete_student', { p_code: session.code, p_class_id: cls.id, p_student_id: oldSt.id, p_school_year: yr });
+            }
+          }
+          cls.students = [];
+        }
+
+        for (const st of item.students) {
+          cls.students.push(st);
+          totalImported++;
+          if (isCloud()) {
+            await cloudRpc('rpc_upsert_student', {
+              p_code: session.code, p_school_year: yr, p_class_id: cls.id, p_student: st
+            });
+          }
+        }
+      }
+
+      addLog('Excel Import', `${importContext.mode}: imported ${totalImported} student(s) across ${importContext.parsed.length} class(es)`);
+      saveState();
+      closeModal('modalImportExcel');
+      if (importContext.mode === 'admin') renderAdmin();
+      else renderClassView();
+      toast(`Imported ${totalImported} student(s) from ${importContext.parsed.length} class(es)!`);
+    });
+
+    // ========== TEACHER-ONLY PARENT INVITATION LETTER (2 STUDENTS / PAGE) ==========
+    function getGuardianName(st) {
+      const fName = String(st.father || '').trim();
+      const fJob = String(st.fatherJob || '').trim();
+      const mName = String(st.mother || '').trim();
+      // Default to father; if father is empty OR marked ស្លាប់ (deceased in name or job), use mother
+      if (!fName || fName.includes('ស្លាប់') || fJob.includes('ស្លាប់')) {
+        return mName || '';
+      }
+      return fName;
+    }
+
+    function parseClassParts(clsName) {
+      const m = String(clsName || '').trim().match(/^(\d{1,2})([A-Za-z].*)$/);
+      if (m) return { gradeNum: m[1], section: m[2] };
+      return { gradeNum: clsName || '', section: '' };
+    }
+
+    document.getElementById('btnTeacherInvite').addEventListener('click', () => {
+      if (session.role !== 'teacher') return;
+      const cls = getActiveClass();
+      if (!cls) return;
+      const { gradeNum, section } = parseClassParts(cls.name);
+      document.getElementById('invClassAuto').value = `ថ្នាក់ទី ${gradeNum} «${section}»`;
+      document.getElementById('invLunarDate').value = '';
+      if (!document.getElementById('invPlace').value.trim()) {
+        document.getElementById('invPlace').value = 'មានជ័យ';
+      }
+
+      const listEl = document.getElementById('invStudentList');
+      if (!cls.students.length) {
+        listEl.innerHTML = '<div class="p-4 text-center text-slate-400">មិនទាន់មានសិស្សក្នុងថ្នាក់នេះទេ។</div>';
+      } else {
+        listEl.innerHTML = cls.students.map((st, idx) => {
+          const guardian = getGuardianName(st);
+          const isFallback = (!String(st.father || '').trim() || String(st.father || '').includes('ស្លាប់') || String(st.fatherJob || '').includes('ស្លាប់'));
+          return `
+            <label class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" class="inv-st-cb accent-purple-700" value="${st.id}" checked />
+                <span class="font-ui text-slate-400 w-5">${idx + 1}.</span>
+                <span class="font-semibold text-slate-800">${escapeHtml(st.name || '(Blank)')}</span>
+              </div>
+              <span class="text-[11px] text-slate-600">
+                ${escapeHtml(guardian || '—')}
+                ${isFallback && guardian ? '<span class="ml-1 text-[10px] text-purple-700 font-semibold">(ម្តាយ)</span>' : ''}
+              </span>
+            </label>
+          `;
+        }).join('');
+      }
+      openModal('modalInviteLetter');
+    });
+
+    document.getElementById('btnInvSelectAll').addEventListener('click', () => {
+      document.querySelectorAll('.inv-st-cb').forEach(cb => cb.checked = true);
+    });
+    document.getElementById('btnInvClearAll').addEventListener('click', () => {
+      document.querySelectorAll('.inv-st-cb').forEach(cb => cb.checked = false);
+    });
+
+    function buildSingleInviteHtml(st, cls, opts) {
+      const guardian = getGuardianName(st);
+      const { gradeNum, section } = parseClassParts(cls.name);
+      const invNo = escapeHtml(opts.no || '');
+      const meetDate = escapeHtml(opts.meetDate || '');
+      const meetTime = escapeHtml(opts.meetTime || '');
+      const lunarDate = escapeHtml((opts.lunarDate || '').replace(/^ថ្ងៃ\s*/, ''));
+      const place = escapeHtml(opts.place || 'មានជ័យ');
+      const solarDate = escapeHtml((opts.solarDate || '').replace(/^ថ្ងៃទី\s*/, ''));
+
+      return `
+        <div class="invite-card" style="padding:8px 18px;font-size:11.5px;line-height:1.85;">
+          <div>
+            <!-- Exact PDF Top Center Kingdom Motto -->
+            <div style="text-align:center;line-height:1.5;margin-bottom:2px;">
+              <div class="font-moul" style="font-size:12px;">${escapeHtml(state.settings.kingdom)}</div>
+              <div class="font-moul" style="font-size:11px;">${escapeHtml(state.settings.motto)}</div>
+              <div style="font-size:10px;letter-spacing:3px;color:#334155;margin-top:-2px;">⋯❖⋯</div>
+            </div>
+
+            <!-- Left Dept / School / Number -->
+            <div style="font-size:10.5px;line-height:1.55;margin-top:-4px;">
+              <div class="font-moul" style="font-size:10.5px;">${escapeHtml(state.settings.dept)}</div>
+              <div class="font-moul" style="font-size:10.5px;">វិ.ហ៊ុន សែនមានជ័យ</div>
+              <div>លេខៈ<span class="dot-fill" style="min-width:95px;">${invNo}</span></div>
+            </div>
+
+            <!-- Exact PDF Centered Title Block -->
+            <div style="text-align:center;line-height:1.55;margin:-24px 0 8px 0;">
+              <div class="font-moul" style="font-size:12px;">លិខិតអញ្ជើញ</div>
+              <div class="font-moul" style="font-size:11px;">នាយកវិទ្យាល័យហ៊ុន សែនមានជ័យ</div>
+              <div class="font-moul" style="font-size:11px;">សូមគោរពអញ្ជើញ</div>
+            </div>
+
+            <!-- Exact PDF Line 1: Guardian + Student + Grade «Section» -->
+            <div style="margin-bottom:3px;white-space:nowrap;">
+              លោក/លោកស្រី <span class="dot-fill" style="min-width:155px;">${escapeHtml(guardian)}</span>
+              ជាអាណាព្យាបាលសិស្សឈ្មោះ <span class="dot-fill" style="min-width:150px;">${escapeHtml(st.name || '')}</span>
+              រៀនថ្នាក់ទី <span class="dot-fill" style="min-width:34px;">${escapeHtml(gradeNum)}</span> « <span class="dot-fill" style="min-width:30px;">${escapeHtml(section)}</span> »
+            </div>
+
+            <!-- Exact PDF Indented Details -->
+            <div style="padding-left:28px;line-height:1.85;">
+              <div>
+                <span class="font-moul" style="font-size:10.5px;">ដើម្បីចូលរួម</span>
+                <span> - ប្រជុំស្តីពីការងារសិក្សារៀនសូត្ររបស់សិស្សដែលជាកូនលោក/លោកស្រី</span>
+              </div>
+              <div>
+                <span class="font-moul" style="font-size:10.5px;">កាលបរិច្ឆេទៈ</span>
+                <span> នៅ </span><span class="dot-fill" style="min-width:255px;">${meetDate}</span> ។
+              </div>
+              <div>
+                <span class="font-moul" style="font-size:10.5px;">ពេលវេលា ៖</span>
+                <span> ម៉ោង </span><span class="dot-fill" style="min-width:165px;">${meetTime}</span> ។
+              </div>
+              <div>
+                <span class="font-moul" style="font-size:10.5px;">ទីកន្លែងៈ ៖</span>
+                <span class="font-moul" style="font-size:10.5px;"> នៅវិទ្យាល័យហ៊ុន សែនមានជ័យ ។</span>
+              </div>
+            </div>
+
+            <!-- Exact PDF Closing Line -->
+            <div style="padding-left:52px;margin-top:4px;">
+              ដូចនេះសូមលោក/លោកស្រីអញ្ជើញចូលរួមតាមកាលបរិច្ឆេទកុំបីខាន។
+            </div>
+          </div>
+
+          <!-- Exact PDF Right-Aligned Signature Block -->
+          <div style="display:flex;justify-content:flex-end;margin-top:18px;padding-right:12px;">
+            <div style="text-align:center;min-width:330px;font-size:11px;line-height:1.8;">
+              <div>ថ្ងៃ<span class="dot-fill" style="min-width:300px;font-weight:400;">${lunarDate}</span></div>
+              <div><span class="dot-fill" style="min-width:85px;">${place}</span> ថ្ងៃទី<span class="dot-fill" style="min-width:195px;">${solarDate}</span></div>
+              <div class="font-moul" style="font-size:11px;margin-top:2px;">នាយកសាលា</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById('inviteLetterForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const cls = getActiveClass();
+      if (!cls) return;
+      const ids = Array.from(document.querySelectorAll('.inv-st-cb:checked')).map(cb => cb.value);
+      const selected = cls.students.filter(st => ids.includes(st.id));
+      if (!selected.length) return toast('សូមជ្រើសរើសសិស្សយ៉ាងតិច ១ នាក់។', 'error');
+
+      const opts = {
+        no: document.getElementById('invNo').value.trim(),
+        meetDate: document.getElementById('invMeetDate').value.trim(),
+        meetTime: document.getElementById('invMeetTime').value.trim(),
+        lunarDate: document.getElementById('invLunarDate').value.trim(),
+        place: document.getElementById('invPlace').value.trim() || 'មានជ័យ',
+        solarDate: document.getElementById('invSolarDate').value.trim()
+      };
+
+      // Group strictly 2 students per A4 Portrait page
+      const pagesHtml = [];
+      for (let i = 0; i < selected.length; i += 2) {
+        const first = buildSingleInviteHtml(selected[i], cls, opts);
+        const second = selected[i + 1]
+          ? `<div class="invite-cut">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>` + buildSingleInviteHtml(selected[i + 1], cls, opts)
+          : '<div style="height:13.2cm;"></div>';
+        pagesHtml.push(`<div class="invite-sheet">${first}${second}</div>`);
+      }
+
+      closeModal('modalInviteLetter');
+      document.body.classList.add('print-invite');
+      document.getElementById('dynamicPageStyle').textContent = '@page { size: A4 portrait; margin: 0; }';
+      document.getElementById('printArea').innerHTML = pagesHtml.join('');
+      toast('Choose A4 Portrait — 2 invitations per page!');
+      try {
+        window.print();
+      } catch (err) {
+        toast('Printing blocked in preview. Open index.html or GitHub Pages to print.', 'error');
+      }
     });
 
     // ========== MODAL CLOSE & CONFIRM ==========
